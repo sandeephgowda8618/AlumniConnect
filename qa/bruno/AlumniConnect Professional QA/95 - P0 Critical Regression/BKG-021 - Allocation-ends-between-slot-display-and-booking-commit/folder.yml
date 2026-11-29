@@ -1,0 +1,6 @@
+info:
+  name: BKG-021 - Allocation-ends-between-slot-display-and-booking-commit
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

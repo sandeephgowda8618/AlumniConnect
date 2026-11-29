@@ -1,0 +1,5 @@
+info:
+  name: 00 - Health Check & API Contract
+  type: folder
+  seq: 1
+docs: Non-destructive service health requests and exact generated OpenAPI route inventory.

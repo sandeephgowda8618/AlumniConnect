@@ -1,0 +1,6 @@
+info:
+  name: PRO-003 - Student-skills-add-remove-and-duplicate-association
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

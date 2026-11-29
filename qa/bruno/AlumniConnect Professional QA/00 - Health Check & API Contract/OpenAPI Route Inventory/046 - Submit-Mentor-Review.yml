@@ -1,0 +1,39 @@
+info:
+  name: API contract - POST /api/v1/reviews/mentor-review
+  type: http
+  seq: 46
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/reviews/mentor-review'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"session_id\": \"{{sessionId}}\",\n  \"rating\": 1\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/reviews/mentor-review - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"review_id\");\n  expect(res.body).to.have.property(\"\
+      session_id\");\n  expect(res.body).to.have.property(\"rating\");\n  expect(res.body).to.have.property(\"submitted_at\"\
+      );\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `submit_mentor_review_api_v1_reviews_mentor_review_post`
+
+
+  Student submits a rating review for their mentor after an eligible completed session (SP05).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

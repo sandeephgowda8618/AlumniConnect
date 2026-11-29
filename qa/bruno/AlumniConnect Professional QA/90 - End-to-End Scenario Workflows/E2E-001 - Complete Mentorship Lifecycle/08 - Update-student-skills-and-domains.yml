@@ -1,0 +1,36 @@
+info:
+  name: 08 - Update student skills and domains
+  type: http
+  seq: 8
+  tags:
+  - E2E-001
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/students/skills-and-domains'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"skills\": [\n    {\n      \"skill_id\": \"{{skillId}}\",\n      \"proficiency_level\": \"INTERMEDIATE\"\
+      ,\n      \"years_experience\": 1\n    }\n  ],\n  \"domains\": [\n    {\n      \"domain_id\": \"{{domainId}}\"\
+      ,\n      \"priority_order\": 1,\n      \"interest_notes\": \"E2E\"\n    }\n  ]\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"08 - Update student skills and domains - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"email\");\n  expect(res.body).to.have.property(\"\
+      student_number\");\n  expect(res.body).to.have.property(\"department_id\");\n  expect(res.body).to.have.property(\"\
+      programme\");\n  expect(res.body).to.have.property(\"batch_year\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-001 ordered step 8. Fails closed if required response values are missing.

@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Mentorship Sessions & Outcomes
-"""
+"""AlumniConnect Pydantic Schemas for Mentorship Sessions & Outcomes"""
 
 from datetime import datetime
 from typing import List, Optional
@@ -46,7 +45,7 @@ class SessionOut(BaseModel):
     next_steps: Optional[str] = None
     preparation_recommendation: Optional[str] = None
     recorded_at: Optional[datetime] = None
-    
+
     # Contextual fields
     student_user_id: Optional[int] = None
     student_name: Optional[str] = None
@@ -60,4 +59,3 @@ class SessionOut(BaseModel):
 
     class Config:
         from_attributes = True
-

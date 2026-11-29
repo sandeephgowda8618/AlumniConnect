@@ -1,0 +1,40 @@
+info:
+  name: API contract - POST /api/v1/auth/register/mentor
+  type: http
+  seq: 3
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/auth/register/mentor'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: none
+  body:
+    type: json
+    data: "{\n  \"email\": \"qa+{{runId}}@example.test\",\n  \"password\": \"{{testPassword}}\",\n  \"display_name\"\
+      : \"AlumniConnect QA {{runId}}\",\n  \"alumni_department_id\": \"{{departmentId}}\",\n  \"job_title\": \"\
+      QA Test Mentor\",\n  \"years_experience\": 2.0\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/auth/register/mentor - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"access_token\");\n  expect(res.body).to.have.property(\"\
+      user_id\");\n  expect(res.body).to.have.property(\"role\");\n  expect(res.body).to.have.property(\"display_name\"\
+      );\n  expect(res.body).to.have.property(\"email\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `register_mentor_api_v1_auth_register_mentor_post`
+
+
+  Registers a new alumni mentor account with associated mentor profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

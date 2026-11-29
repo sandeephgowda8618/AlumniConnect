@@ -1,0 +1,6 @@
+info:
+  name: REC-006 - No-candidates-and-no-configured-student-skills
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

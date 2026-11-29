@@ -1,0 +1,34 @@
+info:
+  name: API contract - GET /api/v1/auth/me
+  type: http
+  seq: 4
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/auth/me'
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/auth/me - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      role_id\");\n  expect(res.body).to.have.property(\"role_code\");\n  expect(res.body).to.have.property(\"email\"\
+      );\n  expect(res.body).to.have.property(\"display_name\");\n  expect(res.body).to.have.property(\"account_status\"\
+      );\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_current_actor_api_v1_auth_me_get`
+
+
+  Returns the authenticated user''s account identity and assigned role.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

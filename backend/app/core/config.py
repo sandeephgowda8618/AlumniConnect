@@ -4,17 +4,15 @@ and Redis namespace policies according to authoritative project specifications.
 """
 
 import os
-from pathlib import Path
-from typing import Dict, Any
+from typing import Optional
+from urllib.parse import quote_plus
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
-
-BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
-DEFAULT_SQLITE_DB = str(BACKEND_DIR / "alumniconnect.db")
 
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AlumniConnect"
-    VERSION: str = "1.0.0"
+    VERSION: str = "1.0.0"  # x-release-please-version
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "dev"
 
@@ -26,13 +24,34 @@ class Settings(BaseSettings):
     # Authoritative MySQL Relational Database
     MYSQL_HOST: str = "localhost"
     MYSQL_PORT: int = 3306
-    MYSQL_USER: str = "root"
+    MYSQL_USER: str = "alumni_app"
     MYSQL_PASSWORD: str = ""
     MYSQL_DATABASE: str = "alumniconnect"
-    
-    # Database connection URL (defaults to a high-fidelity local SQLite engine for offline sandbox,
-    # or connects to MySQL when configured)
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_SQLITE_DB}")
+
+    # Database connection URL (MySQL only)
+    DATABASE_URL: Optional[str] = os.getenv("DATABASE_URL")
+
+    @model_validator(mode="after")
+    def validate_mysql_database_url(self) -> "Settings":
+        if not self.DATABASE_URL:
+            if not (self.MYSQL_HOST and self.MYSQL_USER and self.MYSQL_DATABASE):
+                raise ValueError(
+                    "DATABASE_URL must be set to a MySQL connection URL "
+                    "(e.g. mysql+pymysql://user:password@localhost:3306/alumniconnect?charset=utf8mb4)."
+                )
+            user = quote_plus(self.MYSQL_USER)
+            auth = f"{user}:{quote_plus(self.MYSQL_PASSWORD)}" if self.MYSQL_PASSWORD else user
+            self.DATABASE_URL = (
+                f"mysql+pymysql://{auth}@{self.MYSQL_HOST}:{self.MYSQL_PORT}"
+                f"/{self.MYSQL_DATABASE}?charset=utf8mb4"
+            )
+
+        if not (self.DATABASE_URL.startswith("mysql://") or self.DATABASE_URL.startswith("mysql+")):
+            raise ValueError(
+                f"Unsupported database dialect in DATABASE_URL: '{self.DATABASE_URL}'. "
+                "AlumniConnect requires MySQL (e.g. mysql+pymysql://...)."
+            )
+        return self
 
     # Supporting Redis Store
     REDIS_HOST: str = "localhost"
@@ -73,4 +92,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-

@@ -1,0 +1,6 @@
+info:
+  name: REQ-011 - Duplicate-concurrent-accept-for-same-request
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

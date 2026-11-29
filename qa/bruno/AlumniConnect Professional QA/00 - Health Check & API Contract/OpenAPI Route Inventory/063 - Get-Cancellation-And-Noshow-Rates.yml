@@ -1,0 +1,31 @@
+info:
+  name: API contract - GET /api/v1/analytics/cancellation-rates
+  type: http
+  seq: 63
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/analytics/cancellation-rates'
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/analytics/cancellation-rates - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_cancellation_and_noshow_rates_api_v1_analytics_cancellation_rates_get`
+
+
+  Booking cancellation and no-show rates (Q26).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

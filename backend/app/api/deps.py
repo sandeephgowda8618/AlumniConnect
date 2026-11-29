@@ -3,7 +3,7 @@ Implements RBAC + Resource Ownership + Lifecycle State checks.
 Never trusts user IDs, roles, or permissions supplied in the request body.
 """
 
-from typing import Generator, Optional
+from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -17,8 +17,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
 def get_current_user(
-    db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)
 ) -> UserAccount:
     """Authenticates the bearer token, checks signature, and loads active UserAccount."""
     payload = decode_access_token(token)
@@ -49,7 +48,7 @@ def get_current_user(
     if user.account_status != "ACTIVE":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Account status is {user.account_status}. Access restricted."
+            detail=f"Account status is {user.account_status}. Access restricted.",
         )
 
     return user
@@ -57,17 +56,18 @@ def get_current_user(
 
 def require_role(required_role_code: str):
     """Enforces that the authenticated actor has the specific primary operating role."""
+
     def role_checker(current_user: UserAccount = Depends(get_current_user)) -> UserAccount:
         if not current_user.role or current_user.role.role_code != required_role_code:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Operation requires {required_role_code} role authority"
+                detail=f"Operation requires {required_role_code} role authority",
             )
         return current_user
+
     return role_checker
 
 
 require_student = require_role("STUDENT")
 require_mentor = require_role("MENTOR")
 require_admin = require_role("ADMINISTRATOR")
-

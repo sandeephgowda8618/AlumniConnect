@@ -16,19 +16,29 @@ class SessionService:
         self.repo = SessionRepository(db)
         self.notif_repo = NotificationRepository(db)
 
-    def record_outcome(self, session_id: int, actor_user_id: int, new_status: str,
-                       actual_start: Optional[datetime] = None, actual_end: Optional[datetime] = None,
-                       discussion: Optional[str] = None, observations: Optional[str] = None,
-                       improvement_areas: Optional[str] = None, next_steps: Optional[str] = None,
-                       preparation_rec: Optional[str] = None,
-                       skill_assessments: Optional[List[Dict[str, Any]]] = None) -> MentorshipSession:
+    def record_outcome(
+        self,
+        session_id: int,
+        actor_user_id: int,
+        new_status: str,
+        actual_start: Optional[datetime] = None,
+        actual_end: Optional[datetime] = None,
+        discussion: Optional[str] = None,
+        observations: Optional[str] = None,
+        improvement_areas: Optional[str] = None,
+        next_steps: Optional[str] = None,
+        preparation_rec: Optional[str] = None,
+        skill_assessments: Optional[List[Dict[str, Any]]] = None,
+    ) -> MentorshipSession:
         """Executes SP04 logic: updates session record and skill assessments atomically."""
         sess = self.repo.get_by_id(session_id, lock=True)
         if not sess:
             raise ValueError("Mentorship session not found")
 
         if sess.session_status != "SCHEDULED":
-            raise ValueError(f"Outcome can only be recorded for SCHEDULED sessions, currently {sess.session_status}")
+            raise ValueError(
+                f"Outcome can only be recorded for SCHEDULED sessions, currently {sess.session_status}"
+            )
 
         req = sess.booking.allocation.request
         if req.mentor_user_id != actor_user_id:
@@ -47,7 +57,7 @@ class SessionService:
             observations=observations,
             improvement_areas=improvement_areas,
             next_steps=next_steps,
-            preparation_rec=preparation_rec
+            preparation_rec=preparation_rec,
         )
 
         # Record skill assessments if provided
@@ -57,7 +67,7 @@ class SessionService:
                     session_id=session_id,
                     skill_id=sa["skill_id"],
                     result=sa["assessment_result"],
-                    notes=sa.get("assessment_notes")
+                    notes=sa.get("assessment_notes"),
                 )
 
         # Outbox event
@@ -71,9 +81,9 @@ class SessionService:
                 "booking_id": sess.booking_id,
                 "status": new_status,
                 "student_user_id": req.student_user_id,
-                "mentor_user_id": req.mentor_user_id
+                "mentor_user_id": req.mentor_user_id,
             },
-            dedupe_key=dedupe
+            dedupe_key=dedupe,
         )
 
         self.db.commit()
@@ -87,4 +97,3 @@ class SessionService:
 
     def list_mentor_sessions(self, mentor_user_id: int) -> List[MentorshipSession]:
         return self.repo.list_mentor_sessions(mentor_user_id)
-

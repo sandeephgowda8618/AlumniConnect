@@ -1,0 +1,37 @@
+info:
+  name: 20 - Student cancels booking
+  type: http
+  seq: 20
+  tags:
+  - E2E-005
+  - BKG-012
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel'
+  params:
+  - name: booking_id
+    value: '{{bookingId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"20 - Student cancels booking - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"booking_id\");\n  expect(res.body).to.have.property(\"\
+      allocation_id\");\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      booking_type\");\n  expect(res.body).to.have.property(\"booking_status\");\n  expect(res.body).to.have.property(\"\
+      booked_at\");\n  expect(res.body).to.have.property(\"idempotency_key\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-005 cancellation after this workflow created the booking; verifies the backend POST cancel route.

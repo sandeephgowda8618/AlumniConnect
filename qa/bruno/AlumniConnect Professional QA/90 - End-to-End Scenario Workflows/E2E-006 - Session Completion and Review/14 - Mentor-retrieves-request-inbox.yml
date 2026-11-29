@@ -1,0 +1,30 @@
+info:
+  name: 14 - Mentor retrieves request inbox
+  type: http
+  seq: 14
+  tags:
+  - E2E-006
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/requests/mentor/inbox'
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"14 - Mentor retrieves request inbox - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"request_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"student_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      domain_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"request_message\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"request_status\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-006 ordered step 14. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

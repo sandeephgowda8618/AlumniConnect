@@ -1,7 +1,6 @@
-"""AlumniConnect Pydantic Schemas for Platform Analytics & Administrative Reports
-"""
+"""AlumniConnect Pydantic Schemas for Platform Analytics & Administrative Reports"""
 
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from pydantic import BaseModel
 
 
@@ -30,10 +29,10 @@ class MentorRatingReportItem(BaseModel):
     rating_label: str
 
 
-class DomainDemandSupplyItem(BaseModel):
-    domain_id: int
-    domain_name: str
-    student_interest_count: int
+class SkillDemandSupplyItem(BaseModel):
+    skill_id: int
+    skill_name: str
+    student_demand_count: int
     mentor_supply_count: int
     ratio: float
 
@@ -54,4 +53,3 @@ class PlatformOverviewStats(BaseModel):
     active_allocations: int
     completed_sessions: int
     average_platform_rating: float
-

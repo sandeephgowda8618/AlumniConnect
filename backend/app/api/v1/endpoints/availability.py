@@ -1,5 +1,4 @@
-"""AlumniConnect Availability Slot Endpoints
-"""
+"""AlumniConnect Availability Slot Endpoints"""
 
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -14,12 +13,17 @@ from app.models.entities import UserAccount
 router = APIRouter()
 
 
-@router.post("", response_model=AvailabilitySlotOut, status_code=status.HTTP_201_CREATED, include_in_schema=False)
+@router.post(
+    "",
+    response_model=AvailabilitySlotOut,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
 @router.post("/", response_model=AvailabilitySlotOut, status_code=status.HTTP_201_CREATED)
 def publish_slot(
     slot_data: AvailabilitySlotCreate,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Mentor publishes a new availability time slot for bookings."""
     service = AvailabilityService(db)
@@ -27,7 +31,7 @@ def publish_slot(
         slot = service.create_slot(
             mentor_user_id=current_user.user_id,
             starts_at=slot_data.starts_at,
-            ends_at=slot_data.ends_at
+            ends_at=slot_data.ends_at,
         )
         return slot
     except ValueError as e:
@@ -36,8 +40,7 @@ def publish_slot(
 
 @router.get("/mentor", response_model=List[AvailabilitySlotOut])
 def list_own_slots(
-    current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_mentor), db: Session = Depends(get_db)
 ):
     """Mentor views their own published availability calendar."""
     service = AvailabilityService(db)
@@ -48,7 +51,7 @@ def list_own_slots(
 def list_open_slots_for_mentor(
     mentor_id: int,
     current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Discovers available OPEN time slots for a specific mentor."""
     service = AvailabilityService(db)
@@ -59,7 +62,7 @@ def list_open_slots_for_mentor(
 def withdraw_slot(
     availability_id: int,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Mentor withdraws an unbooked OPEN availability slot."""
     service = AvailabilityService(db)
@@ -68,4 +71,3 @@ def withdraw_slot(
         return None
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-

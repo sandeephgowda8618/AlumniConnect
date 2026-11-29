@@ -7,7 +7,6 @@ import json
 import hashlib
 from typing import Optional, Dict, Any, List
 from app.core.redis_client import redis_client
-from app.core.config import settings
 
 
 class CacheService:
@@ -66,11 +65,15 @@ class CacheService:
 
     @staticmethod
     def build_rec_cache_key(student_id: int, filters: Dict[str, Any]) -> str:
-        digest = hashlib.md5(json.dumps(filters, sort_keys=True).encode()).hexdigest()[:8]
+        digest = hashlib.md5(
+            json.dumps(filters, sort_keys=True).encode(), usedforsecurity=False
+        ).hexdigest()[:8]
         return redis_client.build_key("rec", f"student:{student_id}", f"filters:{digest}")
 
     @staticmethod
-    def get_cached_recommendations(student_id: int, filters: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
+    def get_cached_recommendations(
+        student_id: int, filters: Dict[str, Any]
+    ) -> Optional[List[Dict[str, Any]]]:
         key = CacheService.build_rec_cache_key(student_id, filters)
         cached = redis_client.get(key)
         if cached:
@@ -81,7 +84,9 @@ class CacheService:
         return None
 
     @staticmethod
-    def set_cached_recommendations(student_id: int, filters: Dict[str, Any], results: List[Dict[str, Any]], ttl: int = 300):
+    def set_cached_recommendations(
+        student_id: int, filters: Dict[str, Any], results: List[Dict[str, Any]], ttl: int = 300
+    ):
         key = CacheService.build_rec_cache_key(student_id, filters)
         redis_client.set(key, json.dumps(results, default=str), ex=ttl)
 
@@ -90,3 +95,9 @@ class CacheService:
         pattern = redis_client.build_key("rec", f"student:{student_id}", "*")
         redis_client.delete_by_pattern(pattern)
 
+    @staticmethod
+    def invalidate_all_recommendations():
+        # Mentor eligibility, skills, domains, and ranking fields affect cached
+        # recommendation lists for any student, not just the mentor's own cache.
+        pattern = redis_client.build_key("rec", "*", "*")
+        redis_client.delete_by_pattern(pattern)

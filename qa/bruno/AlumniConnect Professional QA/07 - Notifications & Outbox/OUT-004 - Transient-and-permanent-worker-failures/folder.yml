@@ -1,0 +1,6 @@
+info:
+  name: OUT-004 - Transient-and-permanent-worker-failures
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

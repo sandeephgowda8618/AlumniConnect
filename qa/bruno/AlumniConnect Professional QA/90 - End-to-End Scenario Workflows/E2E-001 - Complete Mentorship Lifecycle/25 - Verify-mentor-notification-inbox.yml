@@ -1,0 +1,33 @@
+info:
+  name: 25 - Verify mentor notification inbox
+  type: http
+  seq: 25
+  tags:
+  - E2E-001
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/notifications/'
+  params:
+  - name: unread_only
+    value: '{{unread_only}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"25 - Verify mentor notification inbox - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"notification_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"recipient_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"title\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      body\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-001 ordered step 25. Fails closed if required response values are missing.

@@ -1,7 +1,6 @@
-"""AlumniConnect Notification Service
-"""
+"""AlumniConnect Notification Service"""
 
-from typing import List, Optional, Dict, Any
+from typing import List
 from sqlalchemy.orm import Session
 from app.repositories.notification_repository import NotificationRepository
 from app.models.entities import Notification
@@ -12,8 +11,10 @@ class NotificationService:
         self.db = db
         self.repo = NotificationRepository(db)
 
-    def list_user_notifications(self, user_id: int) -> List[Notification]:
-        return self.repo.list_user_notifications(user_id)
+    def list_user_notifications(
+        self, user_id: int, unread_only: bool = False
+    ) -> List[Notification]:
+        return self.repo.list_user_notifications(user_id, unread_only=unread_only)
 
     def mark_read(self, notification_id: int, user_id: int) -> bool:
         res = self.repo.mark_as_read(notification_id, user_id)
@@ -24,4 +25,3 @@ class NotificationService:
         count = self.repo.mark_all_as_read(user_id)
         self.db.commit()
         return count
-

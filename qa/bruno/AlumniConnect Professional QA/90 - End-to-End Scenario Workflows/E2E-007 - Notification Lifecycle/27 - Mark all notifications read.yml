@@ -1,0 +1,27 @@
+info:
+  name: 27 - Mark all notifications read
+  type: http
+  seq: 27
+  tags:
+  - E2E-007
+  - OUT-008
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/notifications/read-all'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"27 - Mark all notifications read - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: Marks the current student actor's notifications read; this is a state-changing API operation.

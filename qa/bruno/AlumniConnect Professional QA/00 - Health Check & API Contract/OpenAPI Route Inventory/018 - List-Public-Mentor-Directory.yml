@@ -1,0 +1,53 @@
+info:
+  name: API contract - GET /api/v1/mentors/directory
+  type: http
+  seq: 18
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/mentors/directory'
+  params:
+  - name: domain_id
+    value: '{{domainId}}'
+    type: query
+    disabled: true
+  - name: skill_id
+    value: '{{skillId}}'
+    type: query
+    disabled: true
+  - name: company_id
+    value: '{{company_id}}'
+    type: query
+    disabled: true
+  - name: min_years
+    value: '{{min_years}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/mentors/directory - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"user_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"display_name\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"job_title\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      years_experience\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"max_active_mentees\");\n\
+      \  if (res.body.length) expect(res.body[0]).to.have.property(\"accepting_requests\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"department_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_public_mentor_directory_api_v1_mentors_directory_get`
+
+
+  Public mentor directory (Q02 / V01). Excludes private emails, passwords, and sensitive identifiers.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

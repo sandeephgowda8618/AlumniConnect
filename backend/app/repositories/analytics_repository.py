@@ -4,9 +4,8 @@ and administrative conversion funnel reports.
 """
 
 from typing import List, Dict, Any, Optional
-from datetime import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import text, func
+from sqlalchemy import text
 
 
 class AnalyticsRepository:
@@ -129,7 +128,9 @@ class AnalyticsRepository:
         return [dict(r) for r in self.db.execute(text(sql)).mappings().all()]
 
     # Q22: Mentors with highest average review rating
-    def q22_mentors_highest_rated(self, min_reviews: int = 1, limit: int = 10) -> List[Dict[str, Any]]:
+    def q22_mentors_highest_rated(
+        self, min_reviews: int = 1, limit: int = 10
+    ) -> List[Dict[str, Any]]:
         sql = """
         SELECT
             mp.user_id,
@@ -150,7 +151,12 @@ class AnalyticsRepository:
         ORDER BY average_rating DESC, review_count DESC
         LIMIT :limit;
         """
-        return [dict(r) for r in self.db.execute(text(sql), {"min_reviews": min_reviews, "limit": limit}).mappings().all()]
+        return [
+            dict(r)
+            for r in self.db.execute(text(sql), {"min_reviews": min_reviews, "limit": limit})
+            .mappings()
+            .all()
+        ]
 
     # Q26: Booking cancellation and no-show rates
     def q26_cancellation_and_noshow_rates(self) -> Dict[str, Any]:
@@ -165,7 +171,12 @@ class AnalyticsRepository:
         """
         res = self.db.execute(text(sql)).mappings().first()
         if not res or res["total_bookings"] == 0:
-            return {"total_bookings": 0, "cancellation_rate_pct": 0.0, "noshow_rate_pct": 0.0, "completion_rate_pct": 0.0}
+            return {
+                "total_bookings": 0,
+                "cancellation_rate_pct": 0.0,
+                "noshow_rate_pct": 0.0,
+                "completion_rate_pct": 0.0,
+            }
         total = res["total_bookings"]
         return {
             "total_bookings": total,
@@ -174,7 +185,7 @@ class AnalyticsRepository:
             "completed_sessions": res["completed_sessions"] or 0,
             "cancellation_rate_pct": round(((res["cancelled_bookings"] or 0) / total) * 100, 2),
             "noshow_rate_pct": round(((res["no_show_sessions"] or 0) / total) * 100, 2),
-            "completion_rate_pct": round(((res["completed_sessions"] or 0) / total) * 100, 2)
+            "completion_rate_pct": round(((res["completed_sessions"] or 0) / total) * 100, 2),
         }
 
     # Q27: Mentor capacity utilisation
@@ -185,7 +196,10 @@ class AnalyticsRepository:
             ua.display_name,
             mp.max_active_mentees,
             COALESCE(active_tbl.active_count, 0) AS current_active_mentees,
-            ROUND((COALESCE(active_tbl.active_count, 0) * 100.0) / mp.max_active_mentees, 1) AS utilization_percent,
+            CASE
+              WHEN mp.max_active_mentees <= 0 THEN 0.0
+              ELSE ROUND((COALESCE(active_tbl.active_count, 0) * 100.0) / mp.max_active_mentees, 1)
+            END AS utilization_percent,
             (COALESCE(active_tbl.active_count, 0) >= mp.max_active_mentees) AS is_at_capacity
         FROM mentor_profile AS mp
         JOIN user_account AS ua ON ua.user_id = mp.user_id
@@ -243,7 +257,14 @@ class AnalyticsRepository:
         """
         res = self.db.execute(text(sql)).mappings().first()
         if not res:
-            return {"total_requests": 0, "accepted_requests": 0, "confirmed_bookings": 0, "completed_sessions": 0, "reviewed_sessions": 0, "steps": []}
+            return {
+                "total_requests": 0,
+                "accepted_requests": 0,
+                "confirmed_bookings": 0,
+                "completed_sessions": 0,
+                "reviewed_sessions": 0,
+                "steps": [],
+            }
 
         reqs = res["total_requests"] or 0
         accs = res["accepted_requests"] or 0
@@ -253,10 +274,26 @@ class AnalyticsRepository:
 
         steps = [
             {"step_name": "Submitted Requests", "count": reqs, "conversion_rate_percent": 100.0},
-            {"step_name": "Accepted Allocations", "count": accs, "conversion_rate_percent": round((accs / reqs * 100), 1) if reqs else 0.0},
-            {"step_name": "Confirmed Bookings", "count": bks, "conversion_rate_percent": round((bks / accs * 100), 1) if accs else 0.0},
-            {"step_name": "Completed Sessions", "count": comps, "conversion_rate_percent": round((comps / bks * 100), 1) if bks else 0.0},
-            {"step_name": "Mentor Reviews Submitted", "count": revs, "conversion_rate_percent": round((revs / comps * 100), 1) if comps else 0.0}
+            {
+                "step_name": "Accepted Allocations",
+                "count": accs,
+                "conversion_rate_percent": round((accs / reqs * 100), 1) if reqs else 0.0,
+            },
+            {
+                "step_name": "Confirmed Bookings",
+                "count": bks,
+                "conversion_rate_percent": round((bks / accs * 100), 1) if accs else 0.0,
+            },
+            {
+                "step_name": "Completed Sessions",
+                "count": comps,
+                "conversion_rate_percent": round((comps / bks * 100), 1) if bks else 0.0,
+            },
+            {
+                "step_name": "Mentor Reviews Submitted",
+                "count": revs,
+                "conversion_rate_percent": round((revs / comps * 100), 1) if comps else 0.0,
+            },
         ]
         return {
             "total_requests": reqs,
@@ -264,7 +301,7 @@ class AnalyticsRepository:
             "confirmed_bookings": bks,
             "completed_sessions": comps,
             "reviewed_sessions": revs,
-            "steps": steps
+            "steps": steps,
         }
 
     # Platform Overview
@@ -279,8 +316,15 @@ class AnalyticsRepository:
             COALESCE((SELECT ROUND(AVG(rating), 2) FROM mentor_review), 0.0) AS average_platform_rating;
         """
         res = self.db.execute(text(sql)).mappings().first()
-        return dict(res) if res else {
-            "total_students": 0, "total_mentors": 0, "total_requests": 0,
-            "active_allocations": 0, "completed_sessions": 0, "average_platform_rating": 0.0
-        }
-
+        return (
+            dict(res)
+            if res
+            else {
+                "total_students": 0,
+                "total_mentors": 0,
+                "total_requests": 0,
+                "active_allocations": 0,
+                "completed_sessions": 0,
+                "average_platform_rating": 0.0,
+            }
+        )

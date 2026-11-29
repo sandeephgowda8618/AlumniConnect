@@ -1,0 +1,6 @@
+info:
+  name: REQ-005 - Request-idempotency-same-key-and-conflicting-payload
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

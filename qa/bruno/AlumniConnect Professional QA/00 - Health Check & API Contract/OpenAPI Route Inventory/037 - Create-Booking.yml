@@ -1,0 +1,41 @@
+info:
+  name: API contract - POST /api/v1/bookings/
+  type: http
+  seq: 37
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/bookings/'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"availability_id\": \"{{availabilityId}}\",\n  \"allocation_id\": \"{{allocationId}}\",\n  \"idempotency_key\"\
+      : \"qa-{{runId}}\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/bookings/ - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"booking_id\");\n  expect(res.body).to.have.property(\"\
+      allocation_id\");\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      booking_type\");\n  expect(res.body).to.have.property(\"booking_status\");\n  expect(res.body).to.have.property(\"\
+      booked_at\");\n  expect(res.body).to.have.property(\"idempotency_key\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `create_booking_api_v1_bookings__post`
+
+
+  Student creates an atomic booking against an active allocation and open slot (SP02).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

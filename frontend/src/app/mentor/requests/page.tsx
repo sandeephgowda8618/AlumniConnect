@@ -122,7 +122,7 @@ export default function MentorRequestsPage() {
                   <div>
                     <p className="font-semibold text-slate-700 mb-1">Request Message:</p>
                     <p className="bg-slate-50 p-3 rounded-lg border border-slate-100 text-slate-600 italic">
-                      "{req.request_message}"
+                      &quot;{req.request_message}&quot;
                     </p>
                   </div>
                 </div>

@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for In-App Notifications
-"""
+"""AlumniConnect Pydantic Schemas for In-App Notifications"""
 
 from datetime import datetime
 from typing import Optional
@@ -17,4 +16,3 @@ class NotificationOut(BaseModel):
 
     class Config:
         from_attributes = True
-

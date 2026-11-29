@@ -1,0 +1,39 @@
+info:
+  name: 19 - Student books slot
+  type: http
+  seq: 19
+  tags:
+  - E2E-004
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/bookings/'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"availability_id\": \"{{availabilityId}}\",\n  \"allocation_id\": \"{{allocationId}}\",\n  \"booking_type\"\
+      : \"MENTORSHIP\",\n  \"idempotency_key\": \"e2e-book-{{runId}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.booking_id === undefined || payload.booking_id ===\
+      \ null) {\n  throw new Error(\"Missing required response field booking_id; dependent workflow must stop\"\
+      );\n}\nbru.setVar(\"bookingId\", payload.booking_id);"
+  - type: tests
+    code: "test(\"19 - Student books slot - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"booking_id\");\n  expect(res.body).to.have.property(\"\
+      allocation_id\");\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      booking_type\");\n  expect(res.body).to.have.property(\"booking_status\");\n  expect(res.body).to.have.property(\"\
+      booked_at\");\n  expect(res.body).to.have.property(\"idempotency_key\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-004 ordered step 19. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

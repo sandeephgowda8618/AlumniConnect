@@ -1,0 +1,41 @@
+info:
+  name: 14 - Student C submits pending request
+  type: http
+  seq: 14
+  tags:
+  - E2E-002
+  - CAP-001
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/requests/'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentCToken}}'
+  body:
+    type: json
+    data: "{\n  \"mentor_user_id\": \"{{mentorId}}\",\n  \"domain_id\": \"{{domainId}}\",\n  \"request_message\"\
+      : \"Capacity workflow C\",\n  \"idempotency_key\": \"cap2-c-{{runId}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: 'const missing = ["domainId", "mentorId", "runId", "studentCToken"].filter(k => !bru.getVar(k)); if (missing.length)
+      throw new Error(''Missing workflow prerequisite variables: '' + missing.join('', ''));'
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.request_id === undefined || payload.request_id ===\
+      \ null) {\n  throw new Error(\"Missing required response field request_id; dependent workflow must stop\"\
+      );\n}\nbru.setVar(\"requestId\", payload.request_id);"
+  - type: tests
+    code: "test(\"14 - Student C submits pending request - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"request_id\");\n  expect(res.body).to.have.property(\"\
+      student_user_id\");\n  expect(res.body).to.have.property(\"mentor_user_id\");\n  expect(res.body).to.have.property(\"\
+      domain_id\");\n  expect(res.body).to.have.property(\"request_message\");\n  expect(res.body).to.have.property(\"\
+      request_status\");\n  expect(res.body).to.have.property(\"submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-002 ordered step 14; fresh synthetic actors are created by this workflow.

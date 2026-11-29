@@ -1,0 +1,6 @@
+info:
+  name: SES-004 - Session-outcome-field-partitions
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

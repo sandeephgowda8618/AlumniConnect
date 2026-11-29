@@ -6,7 +6,7 @@ and request persistence with pending request uniqueness guard.
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session, joinedload
-from app.models.entities import MentorshipRequest, MentorAllocation, StudentProfile, MentorProfile, MentorshipDomain
+from app.models.entities import MentorshipRequest, StudentProfile, MentorProfile
 
 
 class RequestRepository:
@@ -20,7 +20,7 @@ class RequestRepository:
                 joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
                 joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
                 joinedload(MentorshipRequest.domain),
-                joinedload(MentorshipRequest.allocation)
+                joinedload(MentorshipRequest.allocation),
             )
             .filter(MentorshipRequest.request_id == request_id)
         )
@@ -28,21 +28,29 @@ class RequestRepository:
             query = query.with_for_update()
         return query.first()
 
-    def find_pending_request(self, student_user_id: int, mentor_user_id: int, domain_id: int) -> Optional[MentorshipRequest]:
+    def find_pending_request(
+        self, student_user_id: int, mentor_user_id: int, domain_id: int
+    ) -> Optional[MentorshipRequest]:
         return (
             self.db.query(MentorshipRequest)
             .filter(
                 MentorshipRequest.student_user_id == student_user_id,
                 MentorshipRequest.mentor_user_id == mentor_user_id,
                 MentorshipRequest.domain_id == domain_id,
-                MentorshipRequest.request_status == "PENDING"
+                MentorshipRequest.request_status == "PENDING",
             )
             .first()
         )
 
-    def create_request(self, student_user_id: int, mentor_user_id: int, domain_id: int,
-                       request_message: str, career_goal_snapshot: Optional[str] = None,
-                       idempotency_key: Optional[str] = None) -> MentorshipRequest:
+    def create_request(
+        self,
+        student_user_id: int,
+        mentor_user_id: int,
+        domain_id: int,
+        request_message: str,
+        career_goal_snapshot: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> MentorshipRequest:
         req = MentorshipRequest(
             student_user_id=student_user_id,
             mentor_user_id=mentor_user_id,
@@ -51,7 +59,7 @@ class RequestRepository:
             career_goal_snapshot=career_goal_snapshot,
             request_status="PENDING",
             idempotency_key=idempotency_key,
-            submitted_at=datetime.utcnow()
+            submitted_at=datetime.utcnow(),
         )
         self.db.add(req)
         self.db.flush()
@@ -64,7 +72,7 @@ class RequestRepository:
             .options(
                 joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
                 joinedload(MentorshipRequest.domain),
-                joinedload(MentorshipRequest.allocation)
+                joinedload(MentorshipRequest.allocation),
             )
             .filter(MentorshipRequest.student_user_id == student_user_id)
             .order_by(MentorshipRequest.submitted_at.desc())
@@ -77,11 +85,11 @@ class RequestRepository:
             self.db.query(MentorshipRequest)
             .options(
                 joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
-                joinedload(MentorshipRequest.domain)
+                joinedload(MentorshipRequest.domain),
             )
             .filter(
                 MentorshipRequest.mentor_user_id == mentor_user_id,
-                MentorshipRequest.request_status == "PENDING"
+                MentorshipRequest.request_status == "PENDING",
             )
             .order_by(MentorshipRequest.submitted_at.asc())
             .all()
@@ -93,10 +101,9 @@ class RequestRepository:
             .options(
                 joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
                 joinedload(MentorshipRequest.domain),
-                joinedload(MentorshipRequest.allocation)
+                joinedload(MentorshipRequest.allocation),
             )
             .filter(MentorshipRequest.mentor_user_id == mentor_user_id)
             .order_by(MentorshipRequest.submitted_at.desc())
             .all()
         )
-

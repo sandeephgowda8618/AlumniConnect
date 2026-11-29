@@ -1,5 +1,4 @@
-"""AlumniConnect Mentor Allocation Endpoints
-"""
+"""AlumniConnect Mentor Allocation Endpoints"""
 
 from typing import List
 from fastapi import APIRouter, Depends
@@ -16,8 +15,7 @@ router = APIRouter()
 
 @router.get("/student", response_model=List[MentorAllocationOut])
 def list_student_allocations(
-    current_user: UserAccount = Depends(require_student),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_student), db: Session = Depends(get_db)
 ):
     """Lists all active and historical mentor allocations for the student."""
     repo = AllocationRepository(db)
@@ -27,8 +25,7 @@ def list_student_allocations(
 
 @router.get("/mentor", response_model=List[MentorAllocationOut])
 def list_mentor_allocations(
-    current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_mentor), db: Session = Depends(get_db)
 ):
     """Lists all active and historical student allocations for the mentor."""
     repo = AllocationRepository(db)
@@ -49,6 +46,5 @@ def _format_alloc_out(a) -> dict:
         "allocation_status": a.allocation_status,
         "allocated_at": a.allocated_at,
         "ended_at": a.ended_at,
-        "termination_reason": a.termination_reason
+        "termination_reason": a.termination_reason,
     }
-

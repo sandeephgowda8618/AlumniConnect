@@ -1,0 +1,59 @@
+info:
+  name: SES-008A - Mentor submits participant feedback twice after refresh
+  type: http
+  seq: 1
+  tags:
+  - SES-008A
+  - P1
+  - case
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/reviews/feedback'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"session_id\": \"{{sessionId}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"SES-008A - API response matches declared success\", function () {\n  if (false) {\n    expect(res.status).to.be.at.least(400);\n\
+      \    expect(res.status).to.be.below(500);\n    if (res.body && typeof res.body === \"object\") expect(res.body).to.have.property(\"\
+      detail\");\n  } else {\n    expect(res.status).to.be.within(200, 299);\n    const body = res.body;\n    if\
+      \ (body !== undefined && body !== null && Array.isArray(body)) expect(body).to.be.an(\"array\");\n    else\
+      \ if (body !== undefined && body !== null) expect(body).to.be.an(\"object\");\n  }\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: '# SES-008A: Mentor submits participant feedback twice after refresh
+
+
+  Priority: **P1**
+
+
+  Traceability resource: `/api/v1/sessions/*; /reviews/feedback`
+
+
+  Verification layers: API + MySQL + outbox; browser for UX cases
+
+
+  Execution classification: Manual UI verification (optional API assertions)
+
+
+  Mapped API operation: `POST /api/v1/reviews/feedback`. This request executes the mapped API probe; it does not
+  by itself prove direct SQL, Redis/Neo4j, outbox-worker, browser UX, rollback or synchronized-concurrency guarantees.
+  See `verification/` and the matrix.
+
+
+  Synthetic request values are schema-derived and use Local environment IDs. Confirm those IDs exist in `alumniconnect_test`/local
+  seed before running mutations. For tests requiring a specific precondition, establish it using the appropriate
+  setup workflow and replace IDs/tokens with captured values. Never run state-changing QA against the production/application
+  database.'

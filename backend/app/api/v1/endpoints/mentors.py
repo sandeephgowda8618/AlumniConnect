@@ -1,5 +1,4 @@
-"""AlumniConnect Mentor Portal & Directory Endpoints
-"""
+"""AlumniConnect Mentor Portal & Directory Endpoints"""
 
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -9,7 +8,10 @@ from app.core.database import get_db
 from app.api.deps import require_mentor, get_current_user
 from app.services.profile_service import ProfileService
 from app.schemas.profile import (
-    MentorProfileOut, MentorProfileUpdate, MentorSkillAdd, MentorDomainAdd
+    MentorProfileOut,
+    MentorProfileUpdate,
+    MentorSkillAdd,
+    MentorDomainAdd,
 )
 from app.models.entities import UserAccount
 
@@ -18,14 +20,15 @@ router = APIRouter()
 
 @router.get("/profile", response_model=MentorProfileOut)
 def get_own_profile(
-    current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_mentor), db: Session = Depends(get_db)
 ):
     """Retrieves the authenticated mentor's full professional profile."""
     profile_service = ProfileService(db)
     profile = profile_service.get_mentor_profile(current_user.user_id, is_owner=True)
     if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found"
+        )
     return profile
 
 
@@ -33,7 +36,7 @@ def get_own_profile(
 def update_profile(
     update_data: MentorProfileUpdate,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Updates the authenticated mentor's professional details and availability settings."""
     profile_service = ProfileService(db)
@@ -44,10 +47,12 @@ def update_profile(
         years_exp=update_data.years_experience,
         max_mentees=update_data.max_active_mentees,
         accepting_req=update_data.accepting_requests,
-        summary=update_data.professional_summary
+        summary=update_data.professional_summary,
     )
     if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found"
+        )
     return profile
 
 
@@ -55,7 +60,7 @@ def update_profile(
 def add_skill(
     skill_data: MentorSkillAdd,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Associates a technical skill with the mentor's profile."""
     profile_service = ProfileService(db)
@@ -63,7 +68,7 @@ def add_skill(
         mentor_id=current_user.user_id,
         skill_id=skill_data.skill_id,
         proficiency=skill_data.proficiency_level,
-        years=skill_data.years_experience or 0.0
+        years=skill_data.years_experience or 0.0,
     )
 
 
@@ -71,7 +76,7 @@ def add_skill(
 def remove_skill(
     skill_id: int,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Removes a technical skill from the mentor's profile."""
     profile_service = ProfileService(db)
@@ -83,7 +88,7 @@ def remove_skill(
 def add_domain_expertise(
     domain_data: MentorDomainAdd,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Associates a domain specialization with the mentor's profile."""
     profile_service = ProfileService(db)
@@ -92,7 +97,7 @@ def add_domain_expertise(
         domain_id=domain_data.domain_id,
         level=domain_data.expertise_level,
         years=domain_data.years_experience or 0.0,
-        is_primary=domain_data.is_primary
+        is_primary=domain_data.is_primary,
     )
 
 
@@ -100,7 +105,7 @@ def add_domain_expertise(
 def remove_domain_expertise(
     domain_id: int,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Removes a domain specialization from the mentor's profile."""
     profile_service = ProfileService(db)
@@ -113,17 +118,16 @@ def list_public_mentor_directory(
     domain_id: Optional[int] = Query(None, description="Filter by mentorship domain ID"),
     skill_id: Optional[int] = Query(None, description="Filter by technical skill ID"),
     company_id: Optional[int] = Query(None, description="Filter by company ID"),
-    min_years: Optional[float] = Query(None, description="Minimum years of professional experience"),
+    min_years: Optional[float] = Query(
+        None, description="Minimum years of professional experience"
+    ),
     current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Public mentor directory (Q02 / V01). Excludes private emails, passwords, and sensitive identifiers."""
     profile_service = ProfileService(db)
     return profile_service.list_public_mentors(
-        domain_id=domain_id,
-        skill_id=skill_id,
-        company_id=company_id,
-        min_years=min_years
+        domain_id=domain_id, skill_id=skill_id, company_id=company_id, min_years=min_years
     )
 
 
@@ -131,12 +135,13 @@ def list_public_mentor_directory(
 def get_public_mentor_card(
     mentor_id: int,
     current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Retrieves a public mentor profile card with review stats and domain expertise."""
     profile_service = ProfileService(db)
     profile = profile_service.get_mentor_profile(mentor_id, is_owner=False)
     if not profile:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Mentor profile not found"
+        )
     return profile
-

@@ -9,8 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from sqlalchemy import text
 
 from app.core.config import settings
+from app.core.database import engine
+from app.core.redis_client import redis_client
+from app.core.graph_client import graph_client
 from app.api.v1.api import api_router
 from app.db.init_db import init_db
 from app.workers.outbox_worker import outbox_worker
@@ -37,7 +41,7 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Alumni-Student Mentorship and Mock Interview Platform (DBMS Mini Project)",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Configure CORS for Next.js frontend
@@ -74,7 +78,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
 
 
@@ -90,7 +94,7 @@ async def request_validation_exception_handler(request: Request, exc: RequestVal
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
 
 
@@ -106,7 +110,7 @@ async def response_validation_exception_handler(request: Request, exc: ResponseV
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
 
 
@@ -122,18 +126,12 @@ async def global_exception_handler(request: Request, exc: Exception):
             "Access-Control-Allow-Credentials": "true",
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
             "Access-Control-Allow-Headers": "*",
-        }
+        },
     )
 
 
 # Register API v1
 app.include_router(api_router, prefix=settings.API_V1_STR)
-
-
-from sqlalchemy import text
-from app.core.database import engine
-from app.core.redis_client import redis_client
-from app.core.graph_client import graph_client
 
 
 @app.get("/health", tags=["Health"])
@@ -155,10 +153,12 @@ def healthcheck():
         "environment": settings.ENVIRONMENT,
         "checks": {
             "database_relational": "connected" if db_ok else "unreachable",
-            "redis_cache": "live_redis" if redis_client.is_live_redis else "in_memory_resilient_fallback",
-            "neo4j_graph": "live_bolt" if graph_client.is_live_neo4j else "in_memory_resilient_fallback",
-            "outbox_worker": "ready"
-        }
+            "redis_cache": "live_redis"
+            if redis_client.is_live_redis
+            else "in_memory_resilient_fallback",
+            "neo4j_graph": "live_bolt" if graph_client.is_live else "in_memory_resilient_fallback",
+            "outbox_worker": "ready",
+        },
     }
 
 
@@ -167,11 +167,11 @@ def root():
     return {
         "message": "Welcome to AlumniConnect API",
         "docs_url": "/docs",
-        "version": settings.VERSION
+        "version": settings.VERSION,
     }
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
 
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)

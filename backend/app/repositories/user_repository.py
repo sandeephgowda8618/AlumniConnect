@@ -4,7 +4,7 @@ Handles account retrieval, registration, and status validation.
 
 from typing import Optional
 from sqlalchemy.orm import Session
-from app.models.entities import UserAccount, Role, StudentProfile, MentorProfile
+from app.models.entities import UserAccount, Role
 
 
 class UserRepository:
@@ -20,13 +20,15 @@ class UserRepository:
     def get_role_by_code(self, role_code: str) -> Optional[Role]:
         return self.db.query(Role).filter(Role.role_code == role_code).first()
 
-    def create_user(self, email: str, password_hash: str, display_name: str, role_id: int) -> UserAccount:
+    def create_user(
+        self, email: str, password_hash: str, display_name: str, role_id: int
+    ) -> UserAccount:
         user = UserAccount(
             email=email.lower().strip(),
             password_hash=password_hash,
             display_name=display_name.strip(),
             role_id=role_id,
-            account_status="ACTIVE"
+            account_status="ACTIVE",
         )
         self.db.add(user)
         self.db.flush()
@@ -38,4 +40,3 @@ class UserRepository:
             user.account_status = new_status
             self.db.flush()
         return user
-

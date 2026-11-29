@@ -1,0 +1,6 @@
+info:
+  name: PRO-010 - Mixed-null-and-omitted-field-update-semantics
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

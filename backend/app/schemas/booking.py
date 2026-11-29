@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Bookings
-"""
+"""AlumniConnect Pydantic Schemas for Bookings"""
 
 from datetime import datetime
 from typing import Optional
@@ -27,7 +26,7 @@ class BookingOut(BaseModel):
     cancelled_at: Optional[datetime] = None
     cancellation_reason: Optional[str] = None
     idempotency_key: str
-    
+
     # Joined contextual attributes
     student_user_id: Optional[int] = None
     student_name: Optional[str] = None
@@ -40,4 +39,3 @@ class BookingOut(BaseModel):
 
     class Config:
         from_attributes = True
-

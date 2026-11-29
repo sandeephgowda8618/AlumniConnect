@@ -1,0 +1,40 @@
+info:
+  name: API contract - GET /api/v1/admin/users
+  type: http
+  seq: 52
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/admin/users'
+  params:
+  - name: role
+    value: '{{role}}'
+    type: query
+    disabled: true
+  - name: status_filter
+    value: '{{status_filter}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/admin/users - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_users_api_v1_admin_users_get`
+
+
+  Admin views all platform users with filtering.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

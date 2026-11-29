@@ -1,0 +1,34 @@
+info:
+  name: 07 - Update student profile
+  type: http
+  seq: 7
+  tags:
+  - E2E-006
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/students/profile'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"programme\": \"QA Test Programme\",\n  \"career_goal\": \"Complete mentorship E2E\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"07 - Update student profile - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"email\");\n  expect(res.body).to.have.property(\"\
+      student_number\");\n  expect(res.body).to.have.property(\"department_id\");\n  expect(res.body).to.have.property(\"\
+      programme\");\n  expect(res.body).to.have.property(\"batch_year\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-006 ordered step 7. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

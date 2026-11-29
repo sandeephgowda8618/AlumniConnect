@@ -1,0 +1,42 @@
+info:
+  name: 17 - Mentor publishes future availability
+  type: http
+  seq: 17
+  tags:
+  - E2E-007
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/availability/'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"starts_at\": \"{{slotStart}}\",\n  \"ends_at\": \"{{slotEnd}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: const d = new Date(Date.now() + 48*60*60*1000); d.setSeconds(0,0); const start = new Date(d.getTime()
+      + (60-d.getMinutes()%60)*60000); const end = new Date(start.getTime()+30*60000); bru.setVar('slotStart',start.toISOString());
+      bru.setVar('slotEnd',end.toISOString());
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.availability_id === undefined || payload.availability_id\
+      \ === null) {\n  throw new Error(\"Missing required response field availability_id; dependent workflow must\
+      \ stop\");\n}\nbru.setVar(\"availabilityId\", payload.availability_id);"
+  - type: tests
+    code: "test(\"17 - Mentor publishes future availability - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      mentor_user_id\");\n  expect(res.body).to.have.property(\"starts_at\");\n  expect(res.body).to.have.property(\"\
+      ends_at\");\n  expect(res.body).to.have.property(\"slot_status\");\n  expect(res.body).to.have.property(\"\
+      created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 17. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

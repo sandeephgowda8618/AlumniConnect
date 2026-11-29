@@ -1,0 +1,42 @@
+info:
+  name: 04 - Student A discovers mentor
+  type: http
+  seq: 4
+  tags:
+  - E2E-003
+  - CAP-002
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/recommendations/discover'
+  params:
+  - name: limit
+    value: '{{limit}}'
+    type: query
+    disabled: true
+  - name: skip_cache
+    value: '{{skip_cache}}'
+    type: query
+    disabled: true
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentAToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: before-request
+    code: 'const missing = ["studentAToken"].filter(k => !bru.getVar(k)); if (missing.length) throw new Error(''Missing
+      workflow prerequisite variables: '' + missing.join('', ''));'
+  - type: tests
+    code: "test(\"04 - Student A discovers mentor - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"student_user_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-003 ordered step 4; fresh synthetic actors are created by this workflow.

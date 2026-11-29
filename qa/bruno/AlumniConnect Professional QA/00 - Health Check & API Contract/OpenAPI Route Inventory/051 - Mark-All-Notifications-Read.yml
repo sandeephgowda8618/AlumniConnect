@@ -1,0 +1,34 @@
+info:
+  name: API contract - POST /api/v1/notifications/read-all
+  type: http
+  seq: 51
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/notifications/read-all'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/notifications/read-all - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `mark_all_notifications_read_api_v1_notifications_read_all_post`
+
+
+  Marks all notifications as read for current user.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

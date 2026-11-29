@@ -1,0 +1,39 @@
+info:
+  name: API contract - GET /api/v1/notifications/
+  type: http
+  seq: 49
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/notifications/'
+  params:
+  - name: unread_only
+    value: '{{unread_only}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/notifications/ - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"notification_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"recipient_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"title\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      body\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_notifications_api_v1_notifications__get`
+
+
+  Lists in-app notifications for the authenticated user.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

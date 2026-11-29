@@ -1,8 +1,7 @@
-"""AlumniConnect Notification Endpoints
-"""
+"""AlumniConnect Notification Endpoints"""
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -17,12 +16,13 @@ router = APIRouter()
 @router.get("", response_model=List[NotificationOut], include_in_schema=False)
 @router.get("/", response_model=List[NotificationOut])
 def list_notifications(
+    unread_only: bool = Query(False),
     current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Lists in-app notifications for the authenticated user."""
     service = NotificationService(db)
-    notifs = service.list_user_notifications(current_user.user_id)
+    notifs = service.list_user_notifications(current_user.user_id, unread_only=unread_only)
     return [
         {
             "notification_id": n.notification_id,
@@ -31,8 +31,9 @@ def list_notifications(
             "body": n.body,
             "created_at": n.created_at,
             "read_at": n.read_at,
-            "is_read": n.read_at is not None
-        } for n in notifs
+            "is_read": n.read_at is not None,
+        }
+        for n in notifs
     ]
 
 
@@ -40,7 +41,7 @@ def list_notifications(
 def mark_notification_read(
     notification_id: int,
     current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Marks a single notification as read."""
     service = NotificationService(db)
@@ -52,11 +53,9 @@ def mark_notification_read(
 
 @router.post("/read-all", status_code=status.HTTP_200_OK)
 def mark_all_notifications_read(
-    current_user: UserAccount = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """Marks all notifications as read for current user."""
     service = NotificationService(db)
     count = service.mark_all_read(current_user.user_id)
     return {"marked_read": count}
-

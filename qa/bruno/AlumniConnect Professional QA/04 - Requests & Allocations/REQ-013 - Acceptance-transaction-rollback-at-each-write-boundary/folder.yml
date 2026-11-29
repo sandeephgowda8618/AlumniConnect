@@ -1,0 +1,6 @@
+info:
+  name: REQ-013 - Acceptance-transaction-rollback-at-each-write-boundary
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

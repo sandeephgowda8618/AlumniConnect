@@ -12,6 +12,7 @@ import { MentorAllocation, AvailabilitySlot, Booking, MentorshipSession } from '
 export default function StudentSessionsPage() {
   const [allocations, setAllocations] = useState<MentorAllocation[]>([]);
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [openSlots, setOpenSlots] = useState<{ [mentorId: number]: AvailabilitySlot[] }>({});
   const [loading, setLoading] = useState(true);
 
@@ -20,6 +21,7 @@ export default function StudentSessionsPage() {
   const [bookingType, setBookingType] = useState<'MENTORSHIP' | 'MOCK_INTERVIEW'>('MENTORSHIP');
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<number | null>(null);
 
   // Review Modal State
   const [reviewSession, setReviewSession] = useState<MentorshipSession | null>(null);
@@ -32,12 +34,14 @@ export default function StudentSessionsPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [allocs, sess] = await Promise.all([
+      const [allocs, sess, bookingList] = await Promise.all([
         api.getStudentAllocations(),
-        api.getStudentSessions()
+        api.getStudentSessions(),
+        api.getStudentBookings()
       ]);
       setAllocations(allocs);
       setSessions(sess);
+      setBookings(bookingList);
 
       // Load open slots for each allocated mentor
       const slotsMap: { [mentorId: number]: AvailabilitySlot[] } = {};
@@ -56,6 +60,20 @@ export default function StudentSessionsPage() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCancelBooking = async (bookingId: number) => {
+    setCancellingBookingId(bookingId);
+    setBookingError(null);
+    try {
+      await api.cancelBooking(bookingId, 'Cancelled by student');
+      setSuccessMessage('Booking cancelled successfully.');
+      await loadData();
+    } catch (err: any) {
+      setBookingError(err.message || 'Booking cancellation failed');
+    } finally {
+      setCancellingBookingId(null);
     }
   };
 
@@ -128,6 +146,43 @@ export default function StudentSessionsPage() {
             <span>{successMessage}</span>
           </div>
         )}
+
+        {bookingError && !selectedSlot && (
+          <div className="my-4 p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm" role="alert">
+            {bookingError}
+          </div>
+        )}
+
+        <section className="my-8">
+          <h2 className="text-lg font-bold text-slate-900 mb-4">My Bookings</h2>
+          {bookings.length === 0 ? (
+            <div className="card text-center py-6 text-sm text-slate-500">No bookings yet.</div>
+          ) : (
+            <div className="space-y-3">
+              {bookings.map(booking => (
+                <div key={booking.booking_id} className="card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-slate-900">{booking.booking_type.replace('_', ' ')} with {booking.mentor_name || 'mentor'}</p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {booking.slot_starts_at ? new Date(booking.slot_starts_at).toLocaleString() : 'Time unavailable'}
+                      {' · '}{booking.booking_status}
+                    </p>
+                  </div>
+                  {booking.booking_status === 'CONFIRMED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancelBooking(booking.booking_id)}
+                      disabled={cancellingBookingId === booking.booking_id}
+                      className="btn-secondary text-xs py-2 px-3 text-rose-700 border-rose-200"
+                    >
+                      {cancellingBookingId === booking.booking_id ? 'Cancelling…' : 'Cancel booking'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Section 1: Book Open Availability Slots */}
         <div className="my-8">
@@ -267,16 +322,20 @@ export default function StudentSessionsPage() {
                   {/* Review action for completed session */}
                   {sess.session_status === 'COMPLETED' && (
                     <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
-                      <button
-                        onClick={() => {
-                          setReviewSession(sess);
-                          setReviewError(null);
-                        }}
-                        className="btn-secondary text-xs py-1.5 px-3 flex items-center space-x-1 text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100"
-                      >
-                        <Star className="w-3.5 h-3.5 fill-current" />
-                        <span>Submit / Update Mentor Rating</span>
-                      </button>
+                      {sess.has_review ? (
+                        <span className="text-xs text-slate-500">Mentor rating submitted</span>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setReviewSession(sess);
+                            setReviewError(null);
+                          }}
+                          className="btn-secondary text-xs py-1.5 px-3 flex items-center space-x-1 text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-current" />
+                          <span>Submit Mentor Rating</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

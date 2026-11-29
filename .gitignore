@@ -6,10 +6,17 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+reports/
+coverage.xml
+*.log
+*.tsbuildinfo
 
 # Environments & Local Storage
 .env
 .env.local
+.env.*
+!.env.example
+!.env.sample
 .venv
 env/
 venv/
@@ -42,4 +49,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+qa/bruno/**/environments/Local.yml
+qa/bruno/**/environments/local.yml
 

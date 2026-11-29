@@ -1,0 +1,37 @@
+info:
+  name: API contract - POST /api/v1/mentors/domains
+  type: http
+  seq: 16
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mentors/domains'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"domain_id\": \"{{domainId}}\",\n  \"expertise_level\": \"QA\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/mentors/domains - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `add_domain_expertise_api_v1_mentors_domains_post`
+
+
+  Associates a domain specialization with the mentor''s profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

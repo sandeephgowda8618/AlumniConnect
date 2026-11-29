@@ -1,0 +1,32 @@
+info:
+  name: 11 - Add mentor skill
+  type: http
+  seq: 11
+  tags:
+  - E2E-005
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mentors/skills'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"skill_id\": \"{{skillId}}\",\n  \"proficiency_level\": \"ADVANCED\",\n  \"years_experience\":\
+      \ 5\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"11 - Add mentor skill - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-005 ordered step 11. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

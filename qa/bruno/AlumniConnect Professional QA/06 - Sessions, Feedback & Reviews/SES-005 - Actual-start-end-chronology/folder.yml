@@ -1,0 +1,6 @@
+info:
+  name: SES-005 - Actual-start-end-chronology
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

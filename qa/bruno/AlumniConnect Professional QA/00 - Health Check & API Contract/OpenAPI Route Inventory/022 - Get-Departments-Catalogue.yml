@@ -1,0 +1,33 @@
+info:
+  name: API contract - GET /api/v1/catalogues/departments
+  type: http
+  seq: 22
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/catalogues/departments'
+  auth:
+    type: none
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/catalogues/departments - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"department_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"department_code\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"department_name\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      institution_name\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_departments_catalogue_api_v1_catalogues_departments_get`
+
+
+  Retrieves academic departments.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,0 +1,35 @@
+info:
+  name: API contract - GET /api/v1/analytics/capacity-utilization
+  type: http
+  seq: 62
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/analytics/capacity-utilization'
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/analytics/capacity-utilization - HTTP contract\", function () {\n \
+      \ expect(res.status).to.equal(200);\n  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      mentor_user_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"full_name\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"max_active_mentees\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      current_active_mentees\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"utilization_percent\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"is_at_capacity\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_mentor_capacity_report_api_v1_analytics_capacity_utilization_get`
+
+
+  Mentor capacity utilization and saturation analysis (Q27).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

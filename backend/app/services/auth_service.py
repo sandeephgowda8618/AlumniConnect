@@ -31,10 +31,19 @@ class AuthService:
         token = create_access_token(subject=user.user_id, role=role_code)
         return user, token
 
-    def register_student(self, email: str, password: str, display_name: str,
-                         student_number: str, department_id: int, programme: str,
-                         batch_year: int, expected_grad_year: Optional[int] = None,
-                         career_goal: Optional[str] = None, bio: Optional[str] = None) -> Tuple[UserAccount, str]:
+    def register_student(
+        self,
+        email: str,
+        password: str,
+        display_name: str,
+        student_number: str,
+        department_id: int,
+        programme: str,
+        batch_year: int,
+        expected_grad_year: Optional[int] = None,
+        career_goal: Optional[str] = None,
+        bio: Optional[str] = None,
+    ) -> Tuple[UserAccount, str]:
         existing = self.user_repo.get_by_email(email)
         if existing:
             raise ValueError("An account with this email already exists")
@@ -45,7 +54,7 @@ class AuthService:
 
         pwd_hash = get_password_hash(password)
         user = self.user_repo.create_user(email, pwd_hash, display_name, role.role_id)
-        
+
         self.profile_repo.create_student_profile(
             user_id=user.user_id,
             student_number=student_number,
@@ -54,22 +63,26 @@ class AuthService:
             batch_year=batch_year,
             expected_grad_year=expected_grad_year,
             career_goal=career_goal,
-            bio=bio
+            bio=bio,
         )
 
         # Automatically link target career domain interest in DB if matching domain exists
         if career_goal:
             # 1. Try exact match (case-insensitive)
-            domain = self.db.query(MentorshipDomain).filter(
-                func.lower(MentorshipDomain.domain_name) == career_goal.lower().strip()
-            ).first()
+            domain = (
+                self.db.query(MentorshipDomain)
+                .filter(func.lower(MentorshipDomain.domain_name) == career_goal.lower().strip())
+                .first()
+            )
 
             # 2. Try keyword / substring matching
             if not domain:
-                cg_words = set(career_goal.lower().replace('&', ' ').replace('-', ' ').split())
+                cg_words = set(career_goal.lower().replace("&", " ").replace("-", " ").split())
                 for d in self.db.query(MentorshipDomain).all():
-                    dom_words = set(d.domain_name.lower().replace('&', ' ').replace('-', ' ').split())
-                    if cg_words.intersection(dom_words) - {'and', 'in', 'the', 'of'}:
+                    dom_words = set(
+                        d.domain_name.lower().replace("&", " ").replace("-", " ").split()
+                    )
+                    if cg_words.intersection(dom_words) - {"and", "in", "the", "of"}:
                         domain = d
                         break
 
@@ -82,13 +95,17 @@ class AuthService:
                     student_id=user.user_id,
                     domain_id=domain.domain_id,
                     priority=1,
-                    notes=f"Primary career track ({career_goal}) selected at registration"
+                    notes=f"Primary career track ({career_goal}) selected at registration",
                 )
-                graph_client.engine.set_student_domain_interest(user.user_id, domain.domain_id, priority=1)
+                graph_client.engine.set_student_domain_interest(
+                    user.user_id, domain.domain_id, priority=1
+                )
 
         # Update in-memory graph
         graph_client.engine.upsert_user(user.user_id, display_name, "ACTIVE")
-        graph_client.engine.upsert_student(user.user_id, user.user_id, department_id, programme, expected_grad_year or 0)
+        graph_client.engine.upsert_student(
+            user.user_id, user.user_id, department_id, programme, expected_grad_year or 0
+        )
 
         # Commit transaction to ensure user and profile persist
         self.db.commit()
@@ -96,11 +113,18 @@ class AuthService:
         token = create_access_token(subject=user.user_id, role="STUDENT")
         return user, token
 
-    def register_mentor(self, email: str, password: str, display_name: str,
-                        alumni_department_id: int, job_title: str,
-                        years_experience: float, current_company_id: Optional[int] = None,
-                        max_active_mentees: int = 2,
-                        professional_summary: Optional[str] = None) -> Tuple[UserAccount, str]:
+    def register_mentor(
+        self,
+        email: str,
+        password: str,
+        display_name: str,
+        alumni_department_id: int,
+        job_title: str,
+        years_experience: float,
+        current_company_id: Optional[int] = None,
+        max_active_mentees: int = 2,
+        professional_summary: Optional[str] = None,
+    ) -> Tuple[UserAccount, str]:
         existing = self.user_repo.get_by_email(email)
         if existing:
             raise ValueError("An account with this email already exists")
@@ -119,16 +143,22 @@ class AuthService:
             job_title=job_title,
             years_experience=years_experience,
             max_active_mentees=max_active_mentees,
-            professional_summary=professional_summary
+            professional_summary=professional_summary,
         )
 
         # Update in-memory graph
         graph_client.engine.upsert_user(user.user_id, display_name, "ACTIVE")
-        graph_client.engine.upsert_mentor(user.user_id, user.user_id, alumni_department_id, current_company_id, job_title, years_experience)
+        graph_client.engine.upsert_mentor(
+            user.user_id,
+            user.user_id,
+            alumni_department_id,
+            current_company_id,
+            job_title,
+            years_experience,
+        )
 
         # Commit transaction to ensure user and profile persist
         self.db.commit()
 
         token = create_access_token(subject=user.user_id, role="MENTOR")
         return user, token
-

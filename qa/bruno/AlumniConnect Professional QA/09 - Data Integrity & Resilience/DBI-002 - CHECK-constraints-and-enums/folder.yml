@@ -1,0 +1,6 @@
+info:
+  name: DBI-002 - CHECK-constraints-and-enums
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

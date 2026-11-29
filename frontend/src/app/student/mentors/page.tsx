@@ -160,7 +160,7 @@ export default function StudentMentorsPage() {
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Complete Profile & Skill Setup</h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  You haven't configured your skills yet. Complete your setup so our Neo4j graph engine can calculate 5-factor affinity matches with alumni mentors.
+                  You haven&apos;t configured your skills yet. Complete your setup so our Neo4j graph engine can calculate 5-factor affinity matches with alumni mentors.
                 </p>
               </div>
             </div>
@@ -264,7 +264,7 @@ export default function StudentMentorsPage() {
 
                   {/* Explanation rationale */}
                   <p className="mt-3 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed italic">
-                    "{mentor.explanation_text}"
+                  &quot;{mentor.explanation_text}&quot;
                   </p>
 
                   {/* Skills tags */}

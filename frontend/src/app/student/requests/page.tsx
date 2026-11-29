@@ -10,13 +10,33 @@ import { MentorshipRequest } from '@/types';
 export default function StudentRequestsPage() {
   const [requests, setRequests] = useState<MentorshipRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingRequestId, setCancellingRequestId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadRequests = () => {
+    setLoading(true);
     api.getStudentRequests()
       .then(setRequests)
       .catch(console.error)
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadRequests();
   }, []);
+
+  const cancelRequest = async (requestId: number) => {
+    setCancellingRequestId(requestId);
+    setActionError(null);
+    try {
+      await api.cancelStudentRequest(requestId);
+      loadRequests();
+    } catch (err: any) {
+      setActionError(err.message || 'Unable to cancel request');
+    } finally {
+      setCancellingRequestId(null);
+    }
+  };
 
   return (
     <div className="flex-1 flex">
@@ -37,6 +57,8 @@ export default function StudentRequestsPage() {
             + New Request
           </Link>
         </div>
+
+        {actionError && <div className="my-4 p-3 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-700" role="alert">{actionError}</div>}
 
         {loading ? (
           <div className="py-20 text-center text-slate-400 text-sm">Loading your request history...</div>
@@ -77,7 +99,7 @@ export default function StudentRequestsPage() {
                 <div className="py-3 text-xs text-slate-600">
                   <p className="font-semibold text-slate-700 mb-1">Domain: {req.domain_name || 'General Guidance'}</p>
                   <p className="bg-slate-50 p-3 rounded-lg border border-slate-100 italic">
-                    "{req.request_message}"
+                    &quot;{req.request_message}&quot;
                   </p>
                 </div>
 
@@ -102,6 +124,19 @@ export default function StudentRequestsPage() {
                       <Calendar className="w-3.5 h-3.5" />
                       <span>Book Session</span>
                     </Link>
+                  </div>
+                )}
+
+                {req.request_status === 'PENDING' && (
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => cancelRequest(req.request_id)}
+                      disabled={cancellingRequestId === req.request_id}
+                      className="btn-secondary text-xs py-1.5 px-3 text-rose-700 border-rose-200"
+                    >
+                      {cancellingRequestId === req.request_id ? 'Cancelling…' : 'Cancel request'}
+                    </button>
                   </div>
                 )}
               </div>

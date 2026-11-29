@@ -136,7 +136,7 @@ export default function StudentDashboard() {
                         {mentor.job_title} {mentor.company_name ? `at ${mentor.company_name}` : ''}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-2 line-clamp-1 italic">
-                        "{mentor.explanation_text}"
+                        &quot;{mentor.explanation_text}&quot;
                       </p>
                     </div>
 
@@ -169,7 +169,7 @@ export default function StudentDashboard() {
               <p className="text-sm text-slate-400 py-4">Loading requests...</p>
             ) : requests.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-sm text-slate-500">You haven't submitted any mentorship requests yet.</p>
+                <p className="text-sm text-slate-500">You haven&apos;t submitted any mentorship requests yet.</p>
                 <Link href="/student/mentors" className="mt-3 inline-block text-xs font-semibold text-emerald-600 hover:underline">
                   Browse mentor directory
                 </Link>

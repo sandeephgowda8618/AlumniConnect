@@ -1,0 +1,6 @@
+info:
+  name: ADM-008 - Restricted-admin-actions-and-audit-accountability
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

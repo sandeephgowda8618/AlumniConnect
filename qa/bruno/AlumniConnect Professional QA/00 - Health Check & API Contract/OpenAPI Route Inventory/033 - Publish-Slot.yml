@@ -1,0 +1,40 @@
+info:
+  name: API contract - POST /api/v1/availability/
+  type: http
+  seq: 33
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/availability/'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"starts_at\": \"{{slotStart}}\",\n  \"ends_at\": \"{{slotStart}}\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/availability/ - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      mentor_user_id\");\n  expect(res.body).to.have.property(\"starts_at\");\n  expect(res.body).to.have.property(\"\
+      ends_at\");\n  expect(res.body).to.have.property(\"slot_status\");\n  expect(res.body).to.have.property(\"\
+      created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `publish_slot_api_v1_availability__post`
+
+
+  Mentor publishes a new availability time slot for bookings.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

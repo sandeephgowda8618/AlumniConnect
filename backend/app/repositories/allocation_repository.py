@@ -1,10 +1,9 @@
-"""AlumniConnect Mentor Allocation Repository
-"""
+"""AlumniConnect Mentor Allocation Repository"""
 
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session, joinedload
-from app.models.entities import MentorAllocation, MentorshipRequest, StudentProfile, MentorProfile, MentorshipDomain
+from app.models.entities import MentorAllocation, MentorshipRequest, StudentProfile, MentorProfile
 
 
 class AllocationRepository:
@@ -15,9 +14,13 @@ class AllocationRepository:
         query = (
             self.db.query(MentorAllocation)
             .options(
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain)
+                joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.student)
+                .joinedload(StudentProfile.user),
+                joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.mentor)
+                .joinedload(MentorProfile.user),
+                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain),
             )
             .filter(MentorAllocation.allocation_id == allocation_id)
         )
@@ -32,14 +35,16 @@ class AllocationRepository:
             .first()
         )
 
-    def find_active_allocation(self, student_user_id: int, mentor_user_id: int) -> Optional[MentorAllocation]:
+    def find_active_allocation(
+        self, student_user_id: int, mentor_user_id: int
+    ) -> Optional[MentorAllocation]:
         return (
             self.db.query(MentorAllocation)
             .join(MentorAllocation.request)
             .filter(
                 MentorshipRequest.student_user_id == student_user_id,
                 MentorshipRequest.mentor_user_id == mentor_user_id,
-                MentorAllocation.allocation_status == "ACTIVE"
+                MentorAllocation.allocation_status == "ACTIVE",
             )
             .first()
         )
@@ -49,8 +54,10 @@ class AllocationRepository:
             self.db.query(MentorAllocation)
             .join(MentorAllocation.request)
             .options(
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain)
+                joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.mentor)
+                .joinedload(MentorProfile.user),
+                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain),
             )
             .filter(MentorshipRequest.student_user_id == student_user_id)
             .order_by(MentorAllocation.allocated_at.desc())
@@ -62,8 +69,10 @@ class AllocationRepository:
             self.db.query(MentorAllocation)
             .join(MentorAllocation.request)
             .options(
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
-                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain)
+                joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.student)
+                .joinedload(StudentProfile.user),
+                joinedload(MentorAllocation.request).joinedload(MentorshipRequest.domain),
             )
             .filter(MentorshipRequest.mentor_user_id == mentor_user_id)
             .order_by(MentorAllocation.allocated_at.desc())
@@ -72,15 +81,15 @@ class AllocationRepository:
 
     def create_allocation(self, request_id: int) -> MentorAllocation:
         alloc = MentorAllocation(
-            request_id=request_id,
-            allocation_status="ACTIVE",
-            allocated_at=datetime.utcnow()
+            request_id=request_id, allocation_status="ACTIVE", allocated_at=datetime.utcnow()
         )
         self.db.add(alloc)
         self.db.flush()
         return alloc
 
-    def end_allocation(self, allocation_id: int, ended_by_user_id: int, reason: str) -> Optional[MentorAllocation]:
+    def end_allocation(
+        self, allocation_id: int, ended_by_user_id: int, reason: str
+    ) -> Optional[MentorAllocation]:
         alloc = self.get_by_id(allocation_id)
         if alloc and alloc.allocation_status == "ACTIVE":
             alloc.allocation_status = "ENDED"
@@ -89,4 +98,3 @@ class AllocationRepository:
             alloc.termination_reason = reason
             self.db.flush()
         return alloc
-

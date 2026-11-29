@@ -1,0 +1,6 @@
+info:
+  name: BKG-005 - One-student-books-two-overlapping-slots-with-different-mentors
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

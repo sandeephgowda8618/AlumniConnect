@@ -1,0 +1,6 @@
+info:
+  name: OUT-003 - Worker-idempotency-after-provider-success-crash
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

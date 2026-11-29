@@ -1,129 +1,136 @@
-version: '3.8'
+name: alumniconnect
 
 services:
-  # 1. Authoritative MySQL 8.x Relational Database
   mysql:
     image: mysql:8.0
-    container_name: alumniconnect_mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-RootPassSecure2026!}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy .env.example to .env and set local passwords}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-alumniconnect}
       MYSQL_USER: ${MYSQL_USER:-alumni_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-AlumniAppPass2026!}
-    ports:
-      - "3306:3306"
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     volumes:
       - mysql_data:/var/lib/mysql
       - ./backend/app/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./backend/app/db/views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
-      - ./backend/app/db/procedures.sql:/docker-entrypoint-initdb.d/03_procedures.sql:ro
-      - ./backend/app/db/triggers.sql:/docker-entrypoint-initdb.d/04_triggers.sql:ro
+      - ./backend/app/db/functions.sql:/docker-entrypoint-initdb.d/03_functions.sql:ro
+      - ./backend/app/db/procedures.sql:/docker-entrypoint-initdb.d/04_procedures.sql:ro
+      - ./backend/app/db/triggers.sql:/docker-entrypoint-initdb.d/05_triggers.sql:ro
+    networks: [app]
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER:-alumni_app}", "-p${MYSQL_PASSWORD:-AlumniAppPass2026!}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 12
+      start_period: 30s
 
-  # 2. Supporting Redis Cache & Lock Store
   redis:
     image: redis:7-alpine
-    container_name: alumniconnect_redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-RedisSecurePass2026!}"]
-    ports:
-      - "6379:6379"
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     volumes:
       - redis_data:/data
+    networks: [app]
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-RedisSecurePass2026!}", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 12
 
-  # 3. Supporting Neo4j Graph Database
   neo4j:
     image: neo4j:5-community
-    container_name: alumniconnect_neo4j
     restart: unless-stopped
     environment:
-      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-Neo4jSecurePass2026!}
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
       NEO4J_PLUGINS: '["apoc"]'
-    ports:
-      - "7474:7474" # HTTP Browser
-      - "7687:7687" # Bolt protocol
     volumes:
       - neo4j_data:/data
+    networks: [app]
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#*/}\" 'RETURN 1' >/dev/null 2>&1"]
       interval: 15s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 15
+      start_period: 45s
 
-  # 4. FastAPI Backend Modular Monolith
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: alumniconnect_backend
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      neo4j:
-        condition: service_healthy
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
     environment:
-      ENVIRONMENT: production
-      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD:-AlumniAppPass2026!}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
+      ENVIRONMENT: development
+      VERSION: ${VERSION:-1.0.0}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-alumniconnect}
+      MYSQL_USER: ${MYSQL_USER:-alumni_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-RedisSecurePass2026!}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-Neo4jSecurePass2026!}
-      SECRET_KEY: ${SECRET_KEY:-alumniconnect-secret-key-production-grade-random-string-2026}
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:?Set a local SECRET_KEY in .env}
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
-  # 5. Background Transactional Outbox Worker
-  outbox_worker:
+  outbox-worker:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: alumniconnect_worker
     restart: unless-stopped
     command: ["python", "-m", "app.workers.outbox_worker"]
     depends_on:
-      backend:
-        condition: service_started
+      backend: { condition: service_healthy }
     environment:
-      ENVIRONMENT: production
-      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD:-AlumniAppPass2026!}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
+      ENVIRONMENT: development
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-RedisSecurePass2026!}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
       NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-Neo4jSecurePass2026!}
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:?Set a local SECRET_KEY in .env}
+    networks: [app]
 
-  # 6. Next.js Frontend Web Application
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: alumniconnect_frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+        NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}/api/v1
     restart: unless-stopped
     depends_on:
-      - backend
+      backend: { condition: service_healthy }
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+      NODE_ENV: production
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
+    networks: [app]
+
+networks:
+  app:
+    driver: bridge
 
 volumes:
   mysql_data:
   redis_data:
   neo4j_data:
-

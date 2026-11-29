@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Session Feedback & Student Mentor Reviews
-"""
+"""AlumniConnect Pydantic Schemas for Session Feedback & Student Mentor Reviews"""
 
 from datetime import datetime
 from typing import Optional
@@ -46,4 +45,3 @@ class MentorReviewOut(BaseModel):
 
     class Config:
         from_attributes = True
-

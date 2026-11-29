@@ -1,0 +1,46 @@
+info:
+  name: API contract - POST /api/v1/recommendations/discover
+  type: http
+  seq: 48
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/recommendations/discover'
+  params:
+  - name: limit
+    value: '{{limit}}'
+    type: query
+    disabled: true
+  - name: skip_cache
+    value: '{{skip_cache}}'
+    type: query
+    disabled: true
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/recommendations/discover - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"student_user_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `discover_mentors_api_v1_recommendations_discover_post`
+
+
+  Executes the Neo4j graph traversal and multi-factor ranking recommendation pipeline.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

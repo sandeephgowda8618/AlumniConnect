@@ -2,7 +2,7 @@
 Implements SP05 Student Mentor Review and Two-Way Session Feedback.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
 from app.repositories.review_repository import ReviewRepository
@@ -19,9 +19,15 @@ class ReviewService:
         self.session_repo = SessionRepository(db)
         self.notif_repo = NotificationRepository(db)
 
-    def submit_session_feedback(self, session_id: int, actor_user_id: int,
-                                comm_rating: Optional[int] = None, help_rating: Optional[int] = None,
-                                prep_rating: Optional[int] = None, comments: Optional[str] = None) -> SessionFeedback:
+    def submit_session_feedback(
+        self,
+        session_id: int,
+        actor_user_id: int,
+        comm_rating: Optional[int] = None,
+        help_rating: Optional[int] = None,
+        prep_rating: Optional[int] = None,
+        comments: Optional[str] = None,
+    ) -> SessionFeedback:
         sess = self.session_repo.get_by_id(session_id)
         if not sess:
             raise ValueError("Mentorship session not found")
@@ -43,13 +49,29 @@ class ReviewService:
             comm_rating=comm_rating,
             help_rating=help_rating,
             prep_rating=prep_rating,
-            comments=comments
+            comments=comments,
+        )
+        recipient_user_id = (
+            req.mentor_user_id if actor_user_id == req.student_user_id else req.student_user_id
+        )
+        self.notif_repo.create_outbox_event(
+            aggregate_type="SESSION_FEEDBACK",
+            aggregate_id=fb.feedback_id,
+            event_type="SESSION_FEEDBACK_SUBMITTED",
+            payload={
+                "feedback_id": fb.feedback_id,
+                "session_id": session_id,
+                "sender_user_id": actor_user_id,
+                "recipient_user_id": recipient_user_id,
+            },
+            dedupe_key=f"outbox:session_feedback:{fb.feedback_id}",
         )
         self.db.commit()
         return fb
 
-    def submit_mentor_review(self, session_id: int, actor_user_id: int,
-                             rating: int, review_text: Optional[str] = None) -> MentorReview:
+    def submit_mentor_review(
+        self, session_id: int, actor_user_id: int, rating: int, review_text: Optional[str] = None
+    ) -> MentorReview:
         """Executes SP05 Student Mentor Review submission."""
         sess = self.session_repo.get_by_id(session_id, lock=True)
         if not sess:
@@ -60,7 +82,9 @@ class ReviewService:
 
         req = sess.booking.allocation.request
         if actor_user_id != req.student_user_id:
-            raise ValueError("Only the participating student may review the mentor for this session")
+            raise ValueError(
+                "Only the participating student may review the mentor for this session"
+            )
 
         if rating < 1 or rating > 5:
             raise ValueError("Rating must be an integer between 1 and 5")
@@ -70,9 +94,7 @@ class ReviewService:
             raise ValueError("A review has already been submitted for this session")
 
         rev = self.review_repo.create_mentor_review(
-            session_id=session_id,
-            rating=rating,
-            review_text=review_text
+            session_id=session_id, rating=rating, review_text=review_text
         )
 
         # Invalidate mentor cache so updated review count & average rating refresh
@@ -89,9 +111,9 @@ class ReviewService:
                 "session_id": session_id,
                 "student_user_id": actor_user_id,
                 "mentor_user_id": req.mentor_user_id,
-                "rating": rating
+                "rating": rating,
             },
-            dedupe_key=dedupe
+            dedupe_key=dedupe,
         )
 
         self.db.commit()
@@ -99,4 +121,3 @@ class ReviewService:
 
     def list_mentor_reviews(self, mentor_user_id: int) -> List[MentorReview]:
         return self.review_repo.list_mentor_reviews(mentor_user_id)
-

@@ -1,7 +1,6 @@
-"""AlumniConnect Administrator Portal Endpoints
-"""
+"""AlumniConnect Administrator Portal Endpoints"""
 
-from typing import List, Optional, Dict, Any
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -10,7 +9,7 @@ from app.core.database import get_db
 from app.api.deps import require_admin
 from app.repositories.user_repository import UserRepository
 from app.repositories.audit_repository import AuditRepository
-from app.models.entities import UserAccount, Skill, MentorshipDomain, Department, Company
+from app.models.entities import UserAccount, Skill, MentorshipDomain
 
 router = APIRouter()
 
@@ -36,7 +35,7 @@ def list_users(
     role: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None),
     current_admin: UserAccount = Depends(require_admin),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Admin views all platform users with filtering."""
     query = db.query(UserAccount)
@@ -52,8 +51,9 @@ def list_users(
             "email": u.email,
             "role": u.role.role_code if u.role else "STUDENT",
             "account_status": u.account_status,
-            "created_at": u.created_at
-        } for u in users
+            "created_at": u.created_at,
+        }
+        for u in users
     ]
 
 
@@ -62,7 +62,7 @@ def update_user_status(
     user_id: int,
     status_data: AccountStatusUpdate,
     current_admin: UserAccount = Depends(require_admin),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Admin updates user account status (ACTIVE, SUSPENDED, DEACTIVATED)."""
     user_repo = UserRepository(db)
@@ -82,7 +82,7 @@ def update_user_status(
         action="STATUS_CHANGED",
         actor_user_id=current_admin.user_id,
         old_values={"account_status": old_status},
-        new_values={"account_status": status_data.new_status, "reason": status_data.reason}
+        new_values={"account_status": status_data.new_status, "reason": status_data.reason},
     )
     db.commit()
     return {"user_id": user_id, "new_status": user.account_status}
@@ -92,10 +92,12 @@ def update_user_status(
 def add_skill_catalogue(
     skill: SkillCreate,
     current_admin: UserAccount = Depends(require_admin),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Admin adds a new technical skill to the canonical catalogue."""
-    s = Skill(skill_name=skill.skill_name.strip(), category=skill.category, description=skill.description)
+    s = Skill(
+        skill_name=skill.skill_name.strip(), category=skill.category, description=skill.description
+    )
     db.add(s)
     db.commit()
     return {"skill_id": s.skill_id, "skill_name": s.skill_name}
@@ -105,7 +107,7 @@ def add_skill_catalogue(
 def add_domain_catalogue(
     domain: DomainCreate,
     current_admin: UserAccount = Depends(require_admin),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Admin adds a new mentorship domain to the catalogue."""
     d = MentorshipDomain(domain_name=domain.domain_name.strip(), description=domain.description)
@@ -120,7 +122,7 @@ def view_audit_log(
     limit: int = Query(50, le=200),
     entity_type: Optional[str] = Query(None),
     current_admin: UserAccount = Depends(require_admin),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Admin views system audit logs for critical transactions."""
     audit_repo = AuditRepository(db)
@@ -135,7 +137,7 @@ def view_audit_log(
             "actor_name": a.actor.display_name if a.actor else "System",
             "occurred_at": a.occurred_at,
             "old_values": a.old_values_json,
-            "new_values": a.new_values_json
-        } for a in logs
+            "new_values": a.new_values_json,
+        }
+        for a in logs
     ]
-

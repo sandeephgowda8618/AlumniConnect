@@ -1,0 +1,41 @@
+info:
+  name: API contract - POST /api/v1/admin/users/{user_id}/status
+  type: http
+  seq: 53
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/admin/users/{{userId}}/status'
+  params:
+  - name: user_id
+    value: '{{userId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+  body:
+    type: json
+    data: "{\n  \"new_status\": \"COMPLETED\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/admin/users/{user_id}/status - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `update_user_status_api_v1_admin_users__user_id__status_post`
+
+
+  Admin updates user account status (ACTIVE, SUSPENDED, DEACTIVATED).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

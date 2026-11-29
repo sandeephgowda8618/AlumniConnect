@@ -1,0 +1,40 @@
+info:
+  name: API contract - GET /api/v1/admin/audit
+  type: http
+  seq: 56
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/admin/audit'
+  params:
+  - name: limit
+    value: '{{limit}}'
+    type: query
+    disabled: true
+  - name: entity_type
+    value: '{{entity_type}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/admin/audit - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `view_audit_log_api_v1_admin_audit_get`
+
+
+  Admin views system audit logs for critical transactions.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

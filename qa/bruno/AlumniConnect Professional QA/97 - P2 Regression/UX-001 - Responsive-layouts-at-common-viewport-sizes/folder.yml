@@ -1,0 +1,6 @@
+info:
+  name: UX-001 - Responsive-layouts-at-common-viewport-sizes
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

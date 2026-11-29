@@ -1,8 +1,6 @@
-"""AlumniConnect Pydantic Schemas for Student & Mentor Profiles, Skills, and Domains
-"""
+"""AlumniConnect Pydantic Schemas for Student & Mentor Profiles, Skills, and Domains"""
 
 from typing import List, Optional
-from datetime import datetime
 from pydantic import BaseModel
 
 
@@ -185,4 +183,3 @@ class MentorDomainAdd(BaseModel):
     expertise_level: str
     years_experience: Optional[float] = 0.0
     is_primary: bool = False
-

@@ -1,0 +1,6 @@
+info:
+  name: CAP-018 - Multiple-students-refresh-at-same-time-after-a-capacity-change
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

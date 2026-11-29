@@ -1,5 +1,4 @@
-"""AlumniConnect Public Catalogues Endpoints
-"""
+"""AlumniConnect Public Catalogues Endpoints"""
 
 from typing import List
 from fastapi import APIRouter, Depends
@@ -38,4 +37,3 @@ def get_companies_catalogue(db: Session = Depends(get_db)):
     """Retrieves companies list."""
     service = CatalogueService(db)
     return service.get_companies()
-

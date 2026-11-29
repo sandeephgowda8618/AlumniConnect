@@ -1,0 +1,60 @@
+info:
+  name: ID-011 - Concurrent duplicate registration
+  type: http
+  seq: 1
+  tags:
+  - ID-011
+  - P1
+  - case
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/auth/register/student'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: none
+  body:
+    type: json
+    data: "{\n  \"email\": \"qa+{{runId}}@example.test\",\n  \"password\": \"{{testPassword}}\",\n  \"display_name\"\
+      : \"AlumniConnect QA {{runId}}\",\n  \"student_number\": \"QA-{{runId}}\",\n  \"department_id\": \"{{departmentId}}\"\
+      ,\n  \"programme\": \"QA Test Programme\",\n  \"batch_year\": 1\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"ID-011 - negative response is 4xx\", function () {\n  if (true) {\n    expect(res.status).to.be.at.least(400);\n\
+      \    expect(res.status).to.be.below(500);\n    if (res.body && typeof res.body === \"object\") expect(res.body).to.have.property(\"\
+      detail\");\n  } else {\n    expect(res.status).to.be.within(200, 299);\n    const body = res.body;\n    if\
+      \ (body !== undefined && body !== null && Array.isArray(body)) expect(body).to.be.an(\"array\");\n    else\
+      \ if (body !== undefined && body !== null) expect(body).to.be.an(\"object\");\n  }\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: '# ID-011: Concurrent duplicate registration
+
+
+  Priority: **P1**
+
+
+  Traceability resource: `/api/v1/auth/*; protected routes for RBAC/ownership`
+
+
+  Verification layers: Browser/UI (ID-012); API + MySQL for other identity cases
+
+
+  Execution classification: External concurrency/load test; API setup/assertions may use Bruno
+
+
+  Mapped API operation: `POST /api/v1/auth/register/student`. This request executes the mapped API probe; it does
+  not by itself prove direct SQL, Redis/Neo4j, outbox-worker, browser UX, rollback or synchronized-concurrency guarantees.
+  See `verification/` and the matrix.
+
+
+  Synthetic request values are schema-derived and use Local environment IDs. Confirm those IDs exist in `alumniconnect_test`/local
+  seed before running mutations. For tests requiring a specific precondition, establish it using the appropriate
+  setup workflow and replace IDs/tokens with captured values. Never run state-changing QA against the production/application
+  database.'

@@ -1,0 +1,35 @@
+info:
+  name: API contract - GET /api/v1/availability/mentor
+  type: http
+  seq: 34
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/availability/mentor'
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/availability/mentor - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"availability_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"starts_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      ends_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"slot_status\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_own_slots_api_v1_availability_mentor_get`
+
+
+  Mentor views their own published availability calendar.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'
