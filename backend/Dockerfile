@@ -6,6 +6,7 @@ WORKDIR /build
 COPY requirements.txt ./requirements.txt
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
+    && /opt/venv/bin/pip install --upgrade 'setuptools>=78.1.1' \
     && /opt/venv/bin/pip install -r requirements.txt
 
 FROM python:3.12-slim AS test
@@ -32,6 +33,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \

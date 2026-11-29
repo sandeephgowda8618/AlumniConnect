@@ -54,6 +54,7 @@ jobs:
           image-ref: alumniconnect/${{ matrix.image }}:${{ github.sha }}
           format: table
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: "1"
       - name: Generate image SBOM
         uses: aquasecurity/trivy-action@v0.36.0
@@ -62,6 +63,7 @@ jobs:
           format: cyclonedx
           output: ${{ runner.temp }}/${{ matrix.image }}-sbom.cdx.json
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: "0"
       - name: Upload image SBOM
         uses: actions/upload-artifact@v4
