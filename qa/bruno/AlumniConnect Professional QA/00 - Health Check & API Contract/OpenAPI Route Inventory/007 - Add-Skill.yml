@@ -1,0 +1,37 @@
+info:
+  name: API contract - POST /api/v1/students/skills
+  type: http
+  seq: 7
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/students/skills'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"skill_id\": \"{{skillId}}\",\n  \"proficiency_level\": \"QA\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/students/skills - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `add_skill_api_v1_students_skills_post`
+
+
+  Associates a technical skill with the student''s profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

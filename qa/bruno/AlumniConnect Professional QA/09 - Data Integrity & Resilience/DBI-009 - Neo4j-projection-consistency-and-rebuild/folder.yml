@@ -1,0 +1,6 @@
+info:
+  name: DBI-009 - Neo4j-projection-consistency-and-rebuild
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

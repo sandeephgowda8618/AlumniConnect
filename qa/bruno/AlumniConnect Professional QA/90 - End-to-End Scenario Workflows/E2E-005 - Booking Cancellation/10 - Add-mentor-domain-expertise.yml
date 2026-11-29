@@ -1,0 +1,32 @@
+info:
+  name: 10 - Add mentor domain expertise
+  type: http
+  seq: 10
+  tags:
+  - E2E-005
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mentors/domains'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"domain_id\": \"{{domainId}}\",\n  \"expertise_level\": \"ADVANCED\",\n  \"years_experience\":\
+      \ 5,\n  \"is_primary\": true\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"10 - Add mentor domain expertise - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-005 ordered step 10. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

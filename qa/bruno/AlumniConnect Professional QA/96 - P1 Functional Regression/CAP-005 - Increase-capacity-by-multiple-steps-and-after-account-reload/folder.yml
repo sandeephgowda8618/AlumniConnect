@@ -1,0 +1,6 @@
+info:
+  name: CAP-005 - Increase-capacity-by-multiple-steps-and-after-account-reload
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

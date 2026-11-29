@@ -1,0 +1,40 @@
+info:
+  name: 12 - Student discovers mentors
+  type: http
+  seq: 12
+  tags:
+  - E2E-007
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/recommendations/discover'
+  params:
+  - name: limit
+    value: '{{limit}}'
+    type: query
+    disabled: true
+  - name: skip_cache
+    value: '{{skip_cache}}'
+    type: query
+    disabled: true
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"12 - Student discovers mentors - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"student_user_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 12. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

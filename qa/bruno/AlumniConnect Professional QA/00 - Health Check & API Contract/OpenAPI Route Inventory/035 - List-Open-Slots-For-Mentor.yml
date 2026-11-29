@@ -1,0 +1,39 @@
+info:
+  name: API contract - GET /api/v1/availability/mentor/{mentor_id}/open
+  type: http
+  seq: 35
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/availability/mentor/{{mentorId}}/open'
+  params:
+  - name: mentor_id
+    value: '{{mentorId}}'
+    type: path
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/availability/mentor/{mentor_id}/open - HTTP contract\", function ()\
+      \ {\n  expect(res.status).to.equal(200);\n  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      availability_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if\
+      \ (res.body.length) expect(res.body[0]).to.have.property(\"starts_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      ends_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"slot_status\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_open_slots_for_mentor_api_v1_availability_mentor__mentor_id__open_get`
+
+
+  Discovers available OPEN time slots for a specific mentor.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

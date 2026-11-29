@@ -1,0 +1,37 @@
+info:
+  name: API contract - POST /api/v1/students/domains
+  type: http
+  seq: 9
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/students/domains'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"domain_id\": \"{{domainId}}\",\n  \"priority_order\": 1\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/students/domains - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `add_domain_interest_api_v1_students_domains_post`
+
+
+  Associates a prioritized mentorship domain interest with the student''s profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,12 +1,17 @@
-"""AlumniConnect Mentorship Session Repository
-"""
+"""AlumniConnect Mentorship Session Repository"""
 
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session, joinedload
 from app.models.entities import (
-    MentorshipSession, SessionSkillAssessment, Booking, MentorAvailability,
-    MentorAllocation, MentorshipRequest, Skill, StudentProfile, MentorProfile
+    MentorshipSession,
+    SessionSkillAssessment,
+    Booking,
+    MentorAvailability,
+    MentorAllocation,
+    MentorshipRequest,
+    StudentProfile,
+    MentorProfile,
 )
 
 
@@ -19,11 +24,21 @@ class SessionRepository:
             self.db.query(MentorshipSession)
             .options(
                 joinedload(MentorshipSession.booking).joinedload(Booking.availability),
-                joinedload(MentorshipSession.booking).joinedload(Booking.allocation).joinedload(MentorAllocation.request).joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
-                joinedload(MentorshipSession.booking).joinedload(Booking.allocation).joinedload(MentorAllocation.request).joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
-                joinedload(MentorshipSession.skill_assessments).joinedload(SessionSkillAssessment.skill),
+                joinedload(MentorshipSession.booking)
+                .joinedload(Booking.allocation)
+                .joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.student)
+                .joinedload(StudentProfile.user),
+                joinedload(MentorshipSession.booking)
+                .joinedload(Booking.allocation)
+                .joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.mentor)
+                .joinedload(MentorProfile.user),
+                joinedload(MentorshipSession.skill_assessments).joinedload(
+                    SessionSkillAssessment.skill
+                ),
                 joinedload(MentorshipSession.feedback),
-                joinedload(MentorshipSession.review)
+                joinedload(MentorshipSession.review),
             )
             .filter(MentorshipSession.session_id == session_id)
         )
@@ -35,28 +50,35 @@ class SessionRepository:
         return (
             self.db.query(MentorshipSession)
             .options(
-                joinedload(MentorshipSession.skill_assessments).joinedload(SessionSkillAssessment.skill),
+                joinedload(MentorshipSession.skill_assessments).joinedload(
+                    SessionSkillAssessment.skill
+                ),
                 joinedload(MentorshipSession.feedback),
-                joinedload(MentorshipSession.review)
+                joinedload(MentorshipSession.review),
             )
             .filter(MentorshipSession.booking_id == booking_id)
             .first()
         )
 
     def create_session(self, booking_id: int) -> MentorshipSession:
-        sess = MentorshipSession(
-            booking_id=booking_id,
-            session_status="SCHEDULED"
-        )
+        sess = MentorshipSession(booking_id=booking_id, session_status="SCHEDULED")
         self.db.add(sess)
         self.db.flush()
         return sess
 
-    def record_outcome(self, session_id: int, new_status: str, recorded_by_user_id: int,
-                       actual_start: Optional[datetime] = None, actual_end: Optional[datetime] = None,
-                       discussion: Optional[str] = None, observations: Optional[str] = None,
-                       improvement_areas: Optional[str] = None, next_steps: Optional[str] = None,
-                       preparation_rec: Optional[str] = None) -> Optional[MentorshipSession]:
+    def record_outcome(
+        self,
+        session_id: int,
+        new_status: str,
+        recorded_by_user_id: int,
+        actual_start: Optional[datetime] = None,
+        actual_end: Optional[datetime] = None,
+        discussion: Optional[str] = None,
+        observations: Optional[str] = None,
+        improvement_areas: Optional[str] = None,
+        next_steps: Optional[str] = None,
+        preparation_rec: Optional[str] = None,
+    ) -> Optional[MentorshipSession]:
         sess = self.get_by_id(session_id, lock=True)
         if not sess:
             return None
@@ -73,10 +95,15 @@ class SessionRepository:
         self.db.flush()
         return sess
 
-    def add_skill_assessment(self, session_id: int, skill_id: int, result: str, notes: Optional[str] = None) -> SessionSkillAssessment:
+    def add_skill_assessment(
+        self, session_id: int, skill_id: int, result: str, notes: Optional[str] = None
+    ) -> SessionSkillAssessment:
         existing = (
             self.db.query(SessionSkillAssessment)
-            .filter(SessionSkillAssessment.session_id == session_id, SessionSkillAssessment.skill_id == skill_id)
+            .filter(
+                SessionSkillAssessment.session_id == session_id,
+                SessionSkillAssessment.skill_id == skill_id,
+            )
             .first()
         )
         if existing:
@@ -84,7 +111,12 @@ class SessionRepository:
             existing.assessment_notes = notes
             self.db.flush()
             return existing
-        item = SessionSkillAssessment(session_id=session_id, skill_id=skill_id, assessment_result=result, assessment_notes=notes)
+        item = SessionSkillAssessment(
+            session_id=session_id,
+            skill_id=skill_id,
+            assessment_result=result,
+            assessment_notes=notes,
+        )
         self.db.add(item)
         self.db.flush()
         return item
@@ -98,10 +130,16 @@ class SessionRepository:
             .join(MentorAllocation.request)
             .options(
                 joinedload(MentorshipSession.booking).joinedload(Booking.availability),
-                joinedload(MentorshipSession.booking).joinedload(Booking.allocation).joinedload(MentorAllocation.request).joinedload(MentorshipRequest.mentor).joinedload(MentorProfile.user),
-                joinedload(MentorshipSession.skill_assessments).joinedload(SessionSkillAssessment.skill),
+                joinedload(MentorshipSession.booking)
+                .joinedload(Booking.allocation)
+                .joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.mentor)
+                .joinedload(MentorProfile.user),
+                joinedload(MentorshipSession.skill_assessments).joinedload(
+                    SessionSkillAssessment.skill
+                ),
                 joinedload(MentorshipSession.review),
-                joinedload(MentorshipSession.feedback)
+                joinedload(MentorshipSession.feedback),
             )
             .filter(MentorshipRequest.student_user_id == student_user_id)
             .order_by(Booking.booked_at.desc())
@@ -116,13 +154,18 @@ class SessionRepository:
             .join(Booking.availability)
             .options(
                 joinedload(MentorshipSession.booking).joinedload(Booking.availability),
-                joinedload(MentorshipSession.booking).joinedload(Booking.allocation).joinedload(MentorAllocation.request).joinedload(MentorshipRequest.student).joinedload(StudentProfile.user),
-                joinedload(MentorshipSession.skill_assessments).joinedload(SessionSkillAssessment.skill),
+                joinedload(MentorshipSession.booking)
+                .joinedload(Booking.allocation)
+                .joinedload(MentorAllocation.request)
+                .joinedload(MentorshipRequest.student)
+                .joinedload(StudentProfile.user),
+                joinedload(MentorshipSession.skill_assessments).joinedload(
+                    SessionSkillAssessment.skill
+                ),
                 joinedload(MentorshipSession.review),
-                joinedload(MentorshipSession.feedback)
+                joinedload(MentorshipSession.feedback),
             )
             .filter(MentorAvailability.mentor_user_id == mentor_user_id)
             .order_by(Booking.booked_at.desc())
             .all()
         )
-

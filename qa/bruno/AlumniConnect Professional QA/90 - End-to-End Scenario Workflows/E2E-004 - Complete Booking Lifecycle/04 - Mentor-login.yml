@@ -1,0 +1,36 @@
+info:
+  name: 04 - Mentor login
+  type: http
+  seq: 4
+  tags:
+  - E2E-004
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/auth/login'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: none
+  body:
+    type: json
+    data: "{\n  \"email\": \"{{mentorEmail}}\",\n  \"password\": \"{{mentorPassword}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.access_token === undefined || payload.access_token\
+      \ === null) {\n  throw new Error(\"Missing required response field access_token; dependent workflow must stop\"\
+      );\n}\nbru.setVar(\"mentorToken\", payload.access_token);"
+  - type: tests
+    code: "test(\"04 - Mentor login - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n  expect(res.body).to.be.an('object');\n\
+      \  expect(res.body).to.have.property(\"access_token\");\n  expect(res.body).to.have.property(\"user_id\");\n\
+      \  expect(res.body).to.have.property(\"role\");\n  expect(res.body).to.have.property(\"display_name\");\n\
+      \  expect(res.body).to.have.property(\"email\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-004 ordered step 4. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

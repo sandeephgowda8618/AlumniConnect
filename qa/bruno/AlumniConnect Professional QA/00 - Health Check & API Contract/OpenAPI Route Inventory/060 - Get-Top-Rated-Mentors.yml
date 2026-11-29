@@ -1,0 +1,44 @@
+info:
+  name: API contract - GET /api/v1/analytics/mentor-ratings
+  type: http
+  seq: 60
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/analytics/mentor-ratings'
+  params:
+  - name: min_reviews
+    value: '{{min_reviews}}'
+    type: query
+    disabled: true
+  - name: limit
+    value: '{{limit}}'
+    type: query
+    disabled: true
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/analytics/mentor-ratings - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"mentor_user_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"full_name\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      job_title\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"review_count\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"average_rating\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      rating_label\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_top_rated_mentors_api_v1_analytics_mentor_ratings_get`
+
+
+  Mentors with highest average review rating (Q22).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

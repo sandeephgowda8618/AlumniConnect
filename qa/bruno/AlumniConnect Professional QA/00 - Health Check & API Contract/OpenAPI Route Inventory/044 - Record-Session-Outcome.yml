@@ -1,0 +1,43 @@
+info:
+  name: API contract - POST /api/v1/sessions/{session_id}/outcome
+  type: http
+  seq: 44
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sessions/{{sessionId}}/outcome'
+  params:
+  - name: session_id
+    value: '{{sessionId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"new_status\": \"COMPLETED\"\n}"
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/sessions/{session_id}/outcome - HTTP contract\", function () {\n \
+      \ expect(res.status).to.equal(200);\n  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"\
+      session_id\");\n  expect(res.body).to.have.property(\"booking_id\");\n  expect(res.body).to.have.property(\"\
+      session_status\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `record_session_outcome_api_v1_sessions__session_id__outcome_post`
+
+
+  Mentor records the offline mentorship session outcome and skill assessments (SP04).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,10 +1,10 @@
-"""AlumniConnect Mentor Availability Service
-"""
+"""AlumniConnect Mentor Availability Service"""
 
-from typing import List, Optional
+from typing import List
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from app.repositories.availability_repository import AvailabilityRepository
+from app.repositories.profile_repository import ProfileRepository
 from app.models.entities import MentorAvailability
 
 
@@ -12,8 +12,11 @@ class AvailabilityService:
     def __init__(self, db: Session):
         self.db = db
         self.repo = AvailabilityRepository(db)
+        self.profile_repo = ProfileRepository(db)
 
-    def create_slot(self, mentor_user_id: int, starts_at: datetime, ends_at: datetime) -> MentorAvailability:
+    def create_slot(
+        self, mentor_user_id: int, starts_at: datetime, ends_at: datetime
+    ) -> MentorAvailability:
         if starts_at.tzinfo is not None:
             starts_at = starts_at.astimezone(timezone.utc).replace(tzinfo=None)
         if ends_at.tzinfo is not None:
@@ -25,16 +28,25 @@ class AvailabilityService:
         if starts_at <= datetime.utcnow():
             raise ValueError("Availability slots must be scheduled in the future")
 
+        # Serialize the check-and-insert operation per mentor. Exact-slot UNIQUE
+        # constraints do not protect partially overlapping intervals.
+        if not self.profile_repo.lock_mentor_profile(mentor_user_id):
+            raise ValueError("Mentor profile not found")
+
         # Overlap check
         overlap = self.repo.find_overlapping_slot(mentor_user_id, starts_at, ends_at)
         if overlap:
-            raise ValueError(f"Slot overlaps with an existing slot from {overlap.starts_at} to {overlap.ends_at}")
+            raise ValueError(
+                f"Slot overlaps with an existing slot from {overlap.starts_at} to {overlap.ends_at}"
+            )
 
         slot = self.repo.create_slot(mentor_user_id, starts_at, ends_at)
         self.db.commit()
         return slot
 
-    def list_mentor_slots(self, mentor_user_id: int, include_past: bool = False) -> List[MentorAvailability]:
+    def list_mentor_slots(
+        self, mentor_user_id: int, include_past: bool = False
+    ) -> List[MentorAvailability]:
         return self.repo.list_mentor_slots(mentor_user_id, include_past=include_past)
 
     def list_open_slots_for_mentor(self, mentor_user_id: int) -> List[MentorAvailability]:

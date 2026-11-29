@@ -24,6 +24,15 @@ export default function MentorSessionsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Participant feedback modal
+  const [feedbackSession, setFeedbackSession] = useState<MentorshipSession | null>(null);
+  const [communicationRating, setCommunicationRating] = useState('');
+  const [helpfulnessRating, setHelpfulnessRating] = useState('');
+  const [preparationRating, setPreparationRating] = useState('');
+  const [feedbackComments, setFeedbackComments] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
   const loadSessions = async () => {
     setLoading(true);
     try {
@@ -79,6 +88,34 @@ export default function MentorSessionsPage() {
       setError(err.message || 'Failed to record session outcome');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSubmitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!feedbackSession) return;
+
+    setFeedbackSubmitting(true);
+    setFeedbackError(null);
+    try {
+      await api.submitSessionFeedback({
+        session_id: feedbackSession.session_id,
+        ...(communicationRating ? { communication_rating: Number(communicationRating) } : {}),
+        ...(helpfulnessRating ? { helpfulness_rating: Number(helpfulnessRating) } : {}),
+        ...(preparationRating ? { technical_preparation_rating: Number(preparationRating) } : {}),
+        ...(feedbackComments.trim() ? { comments: feedbackComments.trim() } : {}),
+      });
+      setFeedbackSession(null);
+      setFeedbackComments('');
+      setCommunicationRating('');
+      setHelpfulnessRating('');
+      setPreparationRating('');
+      setMessage('Session feedback submitted successfully.');
+      await loadSessions();
+    } catch (err: any) {
+      setFeedbackError(err.message || 'Failed to submit session feedback');
+    } finally {
+      setFeedbackSubmitting(false);
     }
   };
 
@@ -152,6 +189,24 @@ export default function MentorSessionsPage() {
                     </button>
                   </div>
                 </div>
+
+                {sess.session_status === 'COMPLETED' && (
+                  <div className="mt-3 flex justify-end">
+                    {sess.has_feedback ? (
+                      <span className="text-xs text-slate-500">Your session feedback has been submitted</span>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setFeedbackSession(sess);
+                          setFeedbackError(null);
+                        }}
+                        className="btn-secondary text-xs py-1.5 px-3"
+                      >
+                        Give session feedback
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {sess.discussion_summary && (
                   <div className="mt-3 bg-slate-50 p-3 rounded-lg border border-slate-100 text-xs space-y-1">
@@ -275,6 +330,62 @@ export default function MentorSessionsPage() {
                     className="btn-primary text-xs py-2 px-4"
                   >
                     {submitting ? 'Recording SP04...' : 'Save Evaluation'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {feedbackSession && (
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">Session feedback</h3>
+                <button type="button" onClick={() => setFeedbackSession(null)} className="text-slate-400 hover:text-slate-600" aria-label="Close feedback">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {feedbackError && (
+                <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs" role="alert">
+                  {feedbackError}
+                </div>
+              )}
+
+              <form className="mt-4 space-y-4" onSubmit={handleSubmitFeedback}>
+                {([
+                  ['Communication', communicationRating, setCommunicationRating],
+                  ['Helpfulness', helpfulnessRating, setHelpfulnessRating],
+                  ['Technical preparation', preparationRating, setPreparationRating],
+                ] as const).map(([label, value, setValue]) => (
+                  <div key={label}>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">{label} (optional)</label>
+                    <select
+                      value={value}
+                      onChange={e => setValue(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
+                    >
+                      <option value="">Not rated</option>
+                      {[1, 2, 3, 4, 5].map(score => <option key={score} value={score}>{score} / 5</option>)}
+                    </select>
+                  </div>
+                ))}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Comments (optional)</label>
+                  <textarea
+                    rows={3}
+                    value={feedbackComments}
+                    onChange={e => setFeedbackComments(e.target.value)}
+                    className="w-full p-3 border border-slate-300 rounded-lg text-xs"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button type="button" onClick={() => setFeedbackSession(null)} className="btn-secondary text-xs py-2 px-4">Cancel</button>
+                  <button type="submit" disabled={feedbackSubmitting} className="btn-primary text-xs py-2 px-4">
+                    {feedbackSubmitting ? 'Submitting...' : 'Submit feedback'}
                   </button>
                 </div>
               </form>

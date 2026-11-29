@@ -1,0 +1,29 @@
+info:
+  name: API contract - GET /
+  type: http
+  seq: 66
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/'
+  auth:
+    type: none
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET / - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `root__get`
+
+
+  Root
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

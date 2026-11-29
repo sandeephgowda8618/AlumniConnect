@@ -1,0 +1,41 @@
+info:
+  name: API contract - POST /api/v1/requests/{request_id}/cancel
+  type: http
+  seq: 30
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/requests/{{requestId}}/cancel'
+  params:
+  - name: request_id
+    value: '{{requestId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/requests/{request_id}/cancel - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"request_id\");\n  expect(res.body).to.have.property(\"\
+      student_user_id\");\n  expect(res.body).to.have.property(\"mentor_user_id\");\n  expect(res.body).to.have.property(\"\
+      domain_id\");\n  expect(res.body).to.have.property(\"request_message\");\n  expect(res.body).to.have.property(\"\
+      request_status\");\n  expect(res.body).to.have.property(\"submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `cancel_request_api_v1_requests__request_id__cancel_post`
+
+
+  Student cancels their pending mentorship request.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

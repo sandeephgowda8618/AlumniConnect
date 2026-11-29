@@ -1,0 +1,6 @@
+info:
+  name: BKG-008 - Idempotent-retry---same-key-same-payload
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

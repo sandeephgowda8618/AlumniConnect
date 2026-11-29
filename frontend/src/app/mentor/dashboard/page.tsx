@@ -137,7 +137,7 @@ export default function MentorDashboard() {
                     <div>
                       <p className="text-sm font-bold text-slate-800">{req.student_name || 'Student Mentee'}</p>
                       <p className="text-xs text-slate-500 mt-0.5">Specialization: {req.domain_name || 'General'}</p>
-                      <p className="text-xs text-slate-600 mt-1 italic line-clamp-1">"{req.request_message}"</p>
+                      <p className="text-xs text-slate-600 mt-1 italic line-clamp-1">&quot;{req.request_message}&quot;</p>
                     </div>
 
                     <Link

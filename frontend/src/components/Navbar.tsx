@@ -76,6 +76,15 @@ export default function Navbar() {
     }
   };
 
+  const markAllAsRead = async () => {
+    try {
+      await api.markAllNotificationsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   return (
@@ -119,7 +128,14 @@ export default function Navbar() {
                 <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50">
                   <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                     <span className="text-sm font-bold text-slate-800">Notifications</span>
-                    <span className="text-xs text-slate-500">{unreadCount} unread</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-slate-500">{unreadCount} unread</span>
+                      {unreadCount > 0 && (
+                        <button type="button" onClick={markAllAsRead} className="text-xs font-semibold text-emerald-700 hover:text-emerald-900">
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
                     {notifications.length === 0 ? (
@@ -137,7 +153,7 @@ export default function Navbar() {
                             <h4 className="text-slate-900">{n.title}</h4>
                             {!n.is_read && <span className="w-2 h-2 rounded-full bg-emerald-500 ml-2 mt-1"></span>}
                           </div>
-                          <p className="text-slate-600 mt-1 line-clamp-2">{n.body_text}</p>
+                          <p className="text-slate-600 mt-1 line-clamp-2">{n.body}</p>
                           <span className="text-[10px] text-slate-400 mt-1 block">
                             {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>

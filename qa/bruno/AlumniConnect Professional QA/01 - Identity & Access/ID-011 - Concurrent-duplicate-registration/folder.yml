@@ -1,0 +1,6 @@
+info:
+  name: ID-011 - Concurrent-duplicate-registration
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

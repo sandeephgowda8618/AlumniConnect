@@ -1,0 +1,42 @@
+info:
+  name: API contract - POST /api/v1/requests/{request_id}/accept
+  type: http
+  seq: 28
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/requests/{{requestId}}/accept'
+  params:
+  - name: request_id
+    value: '{{requestId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/requests/{request_id}/accept - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"allocation_id\");\n  expect(res.body).to.have.property(\"\
+      request_id\");\n  expect(res.body).to.have.property(\"student_user_id\");\n  expect(res.body).to.have.property(\"\
+      student_name\");\n  expect(res.body).to.have.property(\"mentor_user_id\");\n  expect(res.body).to.have.property(\"\
+      mentor_name\");\n  expect(res.body).to.have.property(\"domain_name\");\n  expect(res.body).to.have.property(\"\
+      allocation_status\");\n  expect(res.body).to.have.property(\"allocated_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `accept_request_api_v1_requests__request_id__accept_post`
+
+
+  Mentor accepts a PENDING request, atomically creating an active allocation (SP01).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

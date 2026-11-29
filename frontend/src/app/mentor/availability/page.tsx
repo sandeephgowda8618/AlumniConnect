@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
-import { Calendar, Plus, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Calendar, Plus, Clock, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { AvailabilitySlot } from '@/types';
 
@@ -12,6 +12,7 @@ export default function MentorAvailabilityPage() {
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [withdrawingSlotId, setWithdrawingSlotId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +54,20 @@ export default function MentorAvailabilityPage() {
       setError(err.message || 'Failed to publish slot');
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleWithdraw = async (slotId: number) => {
+    setWithdrawingSlotId(slotId);
+    setError(null);
+    try {
+      await api.withdrawAvailabilitySlot(slotId);
+      setMessage('Open slot withdrawn successfully.');
+      loadSlots();
+    } catch (err: any) {
+      setError(err.message || 'Failed to withdraw slot');
+    } finally {
+      setWithdrawingSlotId(null);
     }
   };
 
@@ -151,12 +166,26 @@ export default function MentorAvailabilityPage() {
                       </p>
                     </div>
 
-                    <span className={`badge ${
-                      slot.slot_status === 'OPEN' ? 'badge-active' :
-                      slot.slot_status === 'BOOKED' ? 'badge-confirmed' : 'badge-rejected'
-                    }`}>
-                      {slot.slot_status}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className={`badge ${
+                        slot.slot_status === 'OPEN' ? 'badge-active' :
+                        slot.slot_status === 'BOOKED' ? 'badge-confirmed' : 'badge-rejected'
+                      }`}>
+                        {slot.slot_status}
+                      </span>
+                      {slot.slot_status === 'OPEN' && (
+                        <button
+                          type="button"
+                          onClick={() => handleWithdraw(slot.availability_id)}
+                          disabled={withdrawingSlotId === slot.availability_id}
+                          className="btn-secondary text-xs p-2 text-rose-700 border-rose-200"
+                          aria-label="Withdraw open slot"
+                          title="Withdraw open slot"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

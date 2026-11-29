@@ -1,0 +1,36 @@
+info:
+  name: API contract - GET /api/v1/requests/mentor/inbox
+  type: http
+  seq: 26
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/requests/mentor/inbox'
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/requests/mentor/inbox - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"request_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"student_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      domain_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"request_message\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"request_status\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_mentor_inbox_api_v1_requests_mentor_inbox_get`
+
+
+  Mentor views their pending mentorship request inbox (Q15).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,0 +1,35 @@
+info:
+  name: 09 - Update mentor profile
+  type: http
+  seq: 9
+  tags:
+  - E2E-004
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/mentors/profile'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"job_title\": \"QA E2E Mentor\",\n  \"years_experience\": 5,\n  \"max_active_mentees\": 2,\n  \"\
+      accepting_requests\": true,\n  \"professional_summary\": \"Synthetic Bruno E2E account\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"09 - Update mentor profile - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"job_title\");\n  expect(res.body).to.have.property(\"\
+      years_experience\");\n  expect(res.body).to.have.property(\"max_active_mentees\");\n  expect(res.body).to.have.property(\"\
+      accepting_requests\");\n  expect(res.body).to.have.property(\"department_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-004 ordered step 9. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

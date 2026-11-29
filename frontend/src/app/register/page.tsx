@@ -68,8 +68,8 @@ export default function RegisterPage() {
           job_title: jobTitle,
           years_experience: parseFloat(yearsExp),
           max_active_mentees: parseInt(maxMentees),
-          department_id: 1,
-          company_id: 1
+          alumni_department_id: 1,
+          current_company_id: 1
         });
         router.push('/mentor/dashboard');
       }

@@ -1,0 +1,6 @@
+info:
+  name: 99 - Cleanup & Test Data Management
+  type: folder
+  seq: 1
+docs: Non-destructive cleanup guidance only. No delete/cleanup API exists; use reviewed SQL only on the isolated
+  test database.

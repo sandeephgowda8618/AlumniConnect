@@ -1,8 +1,6 @@
-"""AlumniConnect Pydantic Schemas for Availability Slots
-"""
+"""AlumniConnect Pydantic Schemas for Availability Slots"""
 
 from datetime import datetime
-from typing import Optional
 from pydantic import BaseModel, field_validator
 
 
@@ -29,4 +27,3 @@ class AvailabilitySlotOut(BaseModel):
 
     class Config:
         from_attributes = True
-

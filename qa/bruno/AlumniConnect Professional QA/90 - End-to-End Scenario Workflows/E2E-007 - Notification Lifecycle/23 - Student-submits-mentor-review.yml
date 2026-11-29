@@ -1,0 +1,38 @@
+info:
+  name: 23 - Student submits mentor review
+  type: http
+  seq: 23
+  tags:
+  - E2E-007
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/reviews/mentor-review'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"session_id\": \"{{sessionId}}\",\n  \"rating\": 5,\n  \"review_text\": \"Bruno E2E review {{runId}}\"\
+      \n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.review_id === undefined || payload.review_id === null)\
+      \ {\n  throw new Error(\"Missing required response field review_id; dependent workflow must stop\");\n}\n\
+      bru.setVar(\"reviewId\", payload.review_id);"
+  - type: tests
+    code: "test(\"23 - Student submits mentor review - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"review_id\");\n  expect(res.body).to.have.property(\"\
+      session_id\");\n  expect(res.body).to.have.property(\"rating\");\n  expect(res.body).to.have.property(\"submitted_at\"\
+      );\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 23. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

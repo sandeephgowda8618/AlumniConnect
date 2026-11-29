@@ -1,0 +1,34 @@
+info:
+  name: API contract - GET /api/v1/analytics/demand-supply
+  type: http
+  seq: 61
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/analytics/demand-supply'
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/analytics/demand-supply - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"skill_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"skill_name\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      student_demand_count\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"mentor_supply_count\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"ratio\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_skill_demand_vs_supply_api_v1_analytics_demand_supply_get`
+
+
+  Skill demand versus mentor supply analysis (Q28).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

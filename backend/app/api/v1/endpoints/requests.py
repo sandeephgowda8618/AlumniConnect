@@ -1,28 +1,34 @@
-"""AlumniConnect Mentorship Requests Endpoints
-"""
+"""AlumniConnect Mentorship Requests Endpoints"""
 
-from typing import List, Optional
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.api.deps import require_student, require_mentor, get_current_user
+from app.api.deps import require_student, require_mentor
 from app.services.request_service import RequestService
 from app.schemas.request import (
-    MentorshipRequestCreate, MentorshipRequestOut,
-    MentorshipRequestDecision, MentorAllocationOut
+    MentorshipRequestCreate,
+    MentorshipRequestOut,
+    MentorshipRequestDecision,
+    MentorAllocationOut,
 )
 from app.models.entities import UserAccount
 
 router = APIRouter()
 
 
-@router.post("", response_model=MentorshipRequestOut, status_code=status.HTTP_201_CREATED, include_in_schema=False)
+@router.post(
+    "",
+    response_model=MentorshipRequestOut,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
 @router.post("/", response_model=MentorshipRequestOut, status_code=status.HTTP_201_CREATED)
 def submit_request(
     request_data: MentorshipRequestCreate,
     current_user: UserAccount = Depends(require_student),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Student submits a targeted mentorship request to an alumni mentor."""
     service = RequestService(db)
@@ -33,7 +39,7 @@ def submit_request(
             domain_id=request_data.domain_id,
             request_message=request_data.request_message,
             career_goal=request_data.career_goal_snapshot,
-            idempotency_key=request_data.idempotency_key
+            idempotency_key=request_data.idempotency_key,
         )
         return _format_request_out(req)
     except ValueError as e:
@@ -42,8 +48,7 @@ def submit_request(
 
 @router.get("/student", response_model=List[MentorshipRequestOut])
 def list_student_requests(
-    current_user: UserAccount = Depends(require_student),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_student), db: Session = Depends(get_db)
 ):
     """Student views their own request and decision history (Q16)."""
     service = RequestService(db)
@@ -53,8 +58,7 @@ def list_student_requests(
 
 @router.get("/mentor/inbox", response_model=List[MentorshipRequestOut])
 def list_mentor_inbox(
-    current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_mentor), db: Session = Depends(get_db)
 ):
     """Mentor views their pending mentorship request inbox (Q15)."""
     service = RequestService(db)
@@ -64,8 +68,7 @@ def list_mentor_inbox(
 
 @router.get("/mentor/history", response_model=List[MentorshipRequestOut])
 def list_mentor_history(
-    current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    current_user: UserAccount = Depends(require_mentor), db: Session = Depends(get_db)
 ):
     """Mentor views all historic requests decided by them."""
     service = RequestService(db)
@@ -77,7 +80,7 @@ def list_mentor_history(
 def accept_request(
     request_id: int,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Mentor accepts a PENDING request, atomically creating an active allocation (SP01)."""
     service = RequestService(db)
@@ -88,14 +91,16 @@ def accept_request(
             "allocation_id": alloc.allocation_id,
             "request_id": alloc.request_id,
             "student_user_id": req.student_user_id,
-            "student_name": req.student.user.display_name if req.student and req.student.user else "",
+            "student_name": req.student.user.display_name
+            if req.student and req.student.user
+            else "",
             "mentor_user_id": req.mentor_user_id,
             "mentor_name": req.mentor.user.display_name if req.mentor and req.mentor.user else "",
             "domain_name": req.domain.domain_name if req.domain else "",
             "allocation_status": alloc.allocation_status,
             "allocated_at": alloc.allocated_at,
             "ended_at": alloc.ended_at,
-            "termination_reason": alloc.termination_reason
+            "termination_reason": alloc.termination_reason,
         }
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -106,7 +111,7 @@ def reject_request(
     request_id: int,
     decision: MentorshipRequestDecision,
     current_user: UserAccount = Depends(require_mentor),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Mentor declines a pending request and records an optional decision reason."""
     service = RequestService(db)
@@ -114,7 +119,7 @@ def reject_request(
         req = service.reject_request(
             request_id=request_id,
             actor_user_id=current_user.user_id,
-            reason=decision.decision_reason
+            reason=decision.decision_reason,
         )
         return _format_request_out(req)
     except ValueError as e:
@@ -125,7 +130,7 @@ def reject_request(
 def cancel_request(
     request_id: int,
     current_user: UserAccount = Depends(require_student),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Student cancels their pending mentorship request."""
     service = RequestService(db)
@@ -154,6 +159,5 @@ def _format_request_out(r) -> dict:
         "decision_at": r.decision_at,
         "decision_reason": r.decision_reason,
         "response_note": r.response_note,
-        "allocation_id": r.allocation.allocation_id if r.allocation else None
+        "allocation_id": r.allocation.allocation_id if r.allocation else None,
     }
-

@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Multi-Factor Recommendations & Explanations
-"""
+"""AlumniConnect Pydantic Schemas for Multi-Factor Recommendations & Explanations"""
 
 from datetime import datetime
 from typing import List, Optional
@@ -50,4 +49,3 @@ class RecommendationRunOut(BaseModel):
 
     class Config:
         from_attributes = True
-

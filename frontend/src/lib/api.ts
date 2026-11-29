@@ -1,9 +1,13 @@
 import {
   User, StudentProfile, MentorProfile, RecommendedMentor,
   MentorshipRequest, MentorAllocation, AvailabilitySlot,
-  Booking, MentorshipSession, MentorReview, NotificationItem,
+  Booking, MentorshipSession, MentorReview, SessionFeedback, NotificationItem,
   PlatformOverviewStats, FunnelReport, Skill, MentorshipDomain,
-  Department, Company
+  Department, Company, StudentProfileUpdate, MentorProfileUpdate,
+  AdminUser, AuditLogItem, RegisterStudentInput, RegisterMentorInput,
+  RecommendationFilters,
+  SessionOutcomeInput, SkillDemandSupplyItem, MentorCapacityReportItem,
+  MentorRatingReportItem, CancellationRatesReport, DomainRequestsReportItem
 } from '../types';
 
 const API_BASE = (typeof window !== 'undefined')
@@ -110,6 +114,7 @@ class ApiClient {
       throw new Error(detail);
     }
 
+    if (res.status === 204) return undefined as T;
     return res.json();
   }
 
@@ -126,7 +131,11 @@ class ApiClient {
     return res;
   }
 
-  async registerStudent(data: any): Promise<User> {
+  async getCurrentUser(): Promise<{ user_id: number; role_id: number; role_code: string; email: string; display_name: string; account_status: string }> {
+    return this.request('/auth/me');
+  }
+
+  async registerStudent(data: RegisterStudentInput): Promise<User> {
     const res = await this.request<User>('/auth/register/student', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -138,7 +147,7 @@ class ApiClient {
     return res;
   }
 
-  async registerMentor(data: any): Promise<User> {
+  async registerMentor(data: RegisterMentorInput): Promise<User> {
     const res = await this.request<User>('/auth/register/mentor', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -172,7 +181,7 @@ class ApiClient {
     return this.request<StudentProfile>('/students/profile');
   }
 
-  async updateStudentProfile(data: Partial<StudentProfile>): Promise<StudentProfile> {
+  async updateStudentProfile(data: StudentProfileUpdate): Promise<StudentProfile> {
     return this.request<StudentProfile>('/students/profile', {
       method: 'PUT',
       body: JSON.stringify(data),
@@ -223,7 +232,11 @@ class ApiClient {
     });
   }
 
-  async discoverRecommendations(filters: any = {}): Promise<{ results: RecommendedMentor[] }> {
+  async cancelStudentRequest(requestId: number): Promise<MentorshipRequest> {
+    return this.request<MentorshipRequest>(`/requests/${requestId}/cancel`, { method: 'POST' });
+  }
+
+  async discoverRecommendations(filters: RecommendationFilters = {}): Promise<{ results: RecommendedMentor[] }> {
     return this.request<{ results: RecommendedMentor[] }>('/recommendations/discover', {
       method: 'POST',
       body: JSON.stringify(filters),
@@ -235,6 +248,7 @@ class ApiClient {
     domain_id: number;
     request_message: string;
     career_goal_snapshot?: string;
+    idempotency_key?: string;
   }): Promise<MentorshipRequest> {
     return this.request<MentorshipRequest>('/requests', {
       method: 'POST',
@@ -250,8 +264,16 @@ class ApiClient {
     return this.request<MentorAllocation[]>('/allocations/student');
   }
 
+  async getMentorAllocations(): Promise<MentorAllocation[]> {
+    return this.request<MentorAllocation[]>('/allocations/mentor');
+  }
+
   async getStudentBookings(): Promise<Booking[]> {
     return this.request<Booking[]>('/bookings/student');
+  }
+
+  async getMentorBookings(): Promise<Booking[]> {
+    return this.request<Booking[]>('/bookings/mentor');
   }
 
   async getStudentSessions(): Promise<MentorshipSession[]> {
@@ -263,11 +285,39 @@ class ApiClient {
     return this.request<MentorProfile>('/mentors/profile');
   }
 
-  async updateMentorProfile(data: Partial<MentorProfile>): Promise<MentorProfile> {
+  async updateMentorProfile(data: MentorProfileUpdate): Promise<MentorProfile> {
     return this.request<MentorProfile>('/mentors/profile', {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+  }
+
+  async getMentorDirectory(filters: { domain_id?: number; skill_id?: number; company_id?: number; min_years?: number } = {}): Promise<MentorProfile[]> {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined) query.set(key, String(value));
+    });
+    return this.request<MentorProfile[]>(`/mentors/directory${query.toString() ? `?${query}` : ''}`);
+  }
+
+  async getMentor(mentorId: number): Promise<MentorProfile> {
+    return this.request<MentorProfile>(`/mentors/${mentorId}`);
+  }
+
+  async addMentorSkill(data: { skill_id: number; proficiency_level: string; years_experience?: number }): Promise<unknown> {
+    return this.request('/mentors/skills', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async removeMentorSkill(skillId: number): Promise<void> {
+    return this.request(`/mentors/skills/${skillId}`, { method: 'DELETE' });
+  }
+
+  async addMentorDomain(data: { domain_id: number; expertise_level: string; years_experience?: number; is_primary?: boolean }): Promise<unknown> {
+    return this.request('/mentors/domains', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async removeMentorDomain(domainId: number): Promise<void> {
+    return this.request(`/mentors/domains/${domainId}`, { method: 'DELETE' });
   }
 
   async getMentorInbox(): Promise<MentorshipRequest[]> {
@@ -278,6 +328,10 @@ class ApiClient {
     return this.request<MentorAllocation>(`/requests/${requestId}/accept`, {
       method: 'POST',
     });
+  }
+
+  async getMentorRequestHistory(): Promise<MentorshipRequest[]> {
+    return this.request<MentorshipRequest[]>('/requests/mentor/history');
   }
 
   async rejectRequest(requestId: number, reason: string): Promise<MentorshipRequest> {
@@ -302,11 +356,19 @@ class ApiClient {
     });
   }
 
+  async withdrawAvailabilitySlot(availabilityId: number): Promise<void> {
+    return this.request(`/availability/${availabilityId}`, { method: 'DELETE' });
+  }
+
   async getMentorSessions(): Promise<MentorshipSession[]> {
     return this.request<MentorshipSession[]>('/sessions/mentor');
   }
 
-  async recordSessionOutcome(sessionId: number, data: any): Promise<MentorshipSession> {
+  async getSession(sessionId: number): Promise<MentorshipSession> {
+    return this.request<MentorshipSession>(`/sessions/${sessionId}`);
+  }
+
+  async recordSessionOutcome(sessionId: number, data: SessionOutcomeInput): Promise<MentorshipSession> {
     return this.request<MentorshipSession>(`/sessions/${sessionId}/outcome`, {
       method: 'POST',
       body: JSON.stringify(data),
@@ -317,7 +379,7 @@ class ApiClient {
   async createBooking(data: {
     availability_id: number;
     allocation_id: number;
-    booking_type: string;
+    booking_type: 'MENTORSHIP' | 'MOCK_INTERVIEW';
     idempotency_key?: string;
   }): Promise<Booking> {
     return this.request<Booking>('/bookings', {
@@ -331,7 +393,7 @@ class ApiClient {
 
   async cancelBooking(bookingId: number, reason: string): Promise<Booking> {
     return this.request<Booking>(`/bookings/${bookingId}/cancel`, {
-      method: 'PUT',
+      method: 'POST',
       body: JSON.stringify({ reason }),
     });
   }
@@ -347,13 +409,31 @@ class ApiClient {
     });
   }
 
+  async submitSessionFeedback(data: {
+    session_id: number;
+    communication_rating?: number;
+    helpfulness_rating?: number;
+    technical_preparation_rating?: number;
+    comments?: string;
+  }): Promise<SessionFeedback> {
+    return this.request<SessionFeedback>('/reviews/feedback', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async getMentorReviews(mentorId: number): Promise<MentorReview[]> {
+    return this.request<MentorReview[]>(`/reviews/mentor/${mentorId}`);
+  }
+
   // --- Notifications ---
   async getNotifications(unreadOnly: boolean = false): Promise<NotificationItem[]> {
     return this.request<NotificationItem[]>(`/notifications/?unread_only=${unreadOnly}`);
   }
 
+  async markAllNotificationsRead(): Promise<{ marked_read: number }> {
+    return this.request<{ marked_read: number }>('/notifications/read-all', { method: 'POST' });
+  }
+
   async markNotificationRead(notificationId: number): Promise<void> {
-    await this.request(`/notifications/${notificationId}/read`, { method: 'PUT' });
+    await this.request(`/notifications/${notificationId}/read`, { method: 'POST' });
   }
 
   // --- Admin Analytics ---
@@ -365,16 +445,56 @@ class ApiClient {
     return this.request<FunnelReport>('/analytics/funnel');
   }
 
-  async getCapacityReport(): Promise<any[]> {
-    return this.request<any[]>('/analytics/capacity-utilization');
+  async getCapacityReport(): Promise<MentorCapacityReportItem[]> {
+    return this.request<MentorCapacityReportItem[]>('/analytics/capacity-utilization');
   }
 
-  async getDemandSupply(): Promise<any[]> {
-    return this.request<any[]>('/analytics/demand-supply');
+  async getDemandSupply(): Promise<SkillDemandSupplyItem[]> {
+    return this.request<SkillDemandSupplyItem[]>('/analytics/demand-supply');
   }
 
-  async getAuditLogs(): Promise<any[]> {
-    return this.request<any[]>('/admin/audit-logs');
+  async getAdminUsers(filters: { role?: string; status_filter?: string } = {}): Promise<AdminUser[]> {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) query.set(key, value);
+    });
+    return this.request<AdminUser[]>(`/admin/users${query.toString() ? `?${query}` : ''}`);
+  }
+
+  async updateAdminUserStatus(userId: number, new_status: string, reason?: string): Promise<{ user_id: number; new_status: string }> {
+    return this.request(`/admin/users/${userId}/status`, { method: 'POST', body: JSON.stringify({ new_status, reason }) });
+  }
+
+  async addSkillCatalogue(data: { skill_name: string; category?: string; description?: string }): Promise<{ skill_id: number; skill_name: string }> {
+    return this.request('/admin/catalogues/skills', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async addDomainCatalogue(data: { domain_name: string; description?: string }): Promise<{ domain_id: number; domain_name: string }> {
+    return this.request('/admin/catalogues/domains', { method: 'POST', body: JSON.stringify(data) });
+  }
+
+  async getAuditLogs(filters: { limit?: number; entity_type?: string } = {}): Promise<AuditLogItem[]> {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined) query.set(key, String(value));
+    });
+    return this.request<AuditLogItem[]>(`/admin/audit-logs${query.toString() ? `?${query}` : ''}`);
+  }
+
+  async getMentorRatings(filters: { min_reviews?: number; limit?: number } = {}): Promise<MentorRatingReportItem[]> {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined) query.set(key, String(value));
+    });
+    return this.request<MentorRatingReportItem[]>(`/analytics/mentor-ratings${query.toString() ? `?${query}` : ''}`);
+  }
+
+  async getCancellationRates(): Promise<CancellationRatesReport> {
+    return this.request<CancellationRatesReport>('/analytics/cancellation-rates');
+  }
+
+  async getDomainRequests(): Promise<DomainRequestsReportItem[]> {
+    return this.request<DomainRequestsReportItem[]>('/analytics/domain-requests');
   }
 }
 

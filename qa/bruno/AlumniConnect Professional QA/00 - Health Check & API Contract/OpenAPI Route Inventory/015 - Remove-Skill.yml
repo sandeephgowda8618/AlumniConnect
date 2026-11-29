@@ -1,0 +1,38 @@
+info:
+  name: API contract - DELETE /api/v1/mentors/skills/{skill_id}
+  type: http
+  seq: 15
+  tags:
+  - openapi
+  - contract
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/mentors/skills/{{skillId}}'
+  params:
+  - name: skill_id
+    value: '{{skillId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - DELETE /api/v1/mentors/skills/{skill_id} - HTTP contract\", function () {\n  expect(res.status).to.equal(204);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `remove_skill_api_v1_mentors_skills__skill_id__delete`
+
+
+  Removes a technical skill from the mentor''s profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

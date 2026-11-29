@@ -1,0 +1,6 @@
+info:
+  name: DBI-005 - Stored-procedures-SP01-SP05-tested-directly-and-through-API
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

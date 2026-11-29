@@ -38,7 +38,7 @@ class OutboxWorker:
                 except Exception as e:
                     logger.error(f"Failed to process outbox event {event.outbox_id} ({e})")
                     repo.mark_outbox_failed(event.outbox_id, str(e))
-            
+
             db.commit()
         except Exception as e:
             db.rollback()
@@ -60,7 +60,7 @@ class OutboxWorker:
                     recipient_user_id=mentor_id,
                     outbox_id=event.outbox_id,
                     title="New Mentorship Request",
-                    body=f"{student_name} has submitted a mentorship request to you."
+                    body=f"{student_name} has submitted a mentorship request to you.",
                 )
 
         elif event_type == "MENTORSHIP_REQUEST_ACCEPTED":
@@ -72,7 +72,7 @@ class OutboxWorker:
                     recipient_user_id=student_id,
                     outbox_id=event.outbox_id,
                     title="Mentorship Request Accepted!",
-                    body="Your mentorship request has been accepted. You may now view open slots and book appointments."
+                    body="Your mentorship request has been accepted. You may now view open slots and book appointments.",
                 )
             # Sync graph projection
             if student_id and mentor_id:
@@ -86,7 +86,18 @@ class OutboxWorker:
                     recipient_user_id=student_id,
                     outbox_id=event.outbox_id,
                     title="Mentorship Request Update",
-                    body=f"Your mentorship request was declined: {reason}"
+                    body=f"Your mentorship request was declined: {reason}",
+                )
+
+        elif event_type == "MENTORSHIP_REQUEST_CANCELLED":
+            mentor_id = payload.get("mentor_user_id")
+            student_name = payload.get("student_name", "A student")
+            if mentor_id:
+                repo.create_notification(
+                    recipient_user_id=mentor_id,
+                    outbox_id=event.outbox_id,
+                    title="Mentorship Request Cancelled",
+                    body=f"{student_name} cancelled their mentorship request.",
                 )
 
         elif event_type == "BOOKING_CONFIRMED":
@@ -98,14 +109,14 @@ class OutboxWorker:
                     recipient_user_id=student_id,
                     outbox_id=event.outbox_id,
                     title="Booking Confirmed",
-                    body=f"Your mentorship appointment is confirmed for {starts_at}."
+                    body=f"Your mentorship appointment is confirmed for {starts_at}.",
                 )
             if mentor_id:
                 repo.create_notification(
                     recipient_user_id=mentor_id,
                     outbox_id=event.outbox_id,
                     title="New Appointment Booked",
-                    body=f"A mentee has booked your availability slot on {starts_at}."
+                    body=f"A mentee has booked your availability slot on {starts_at}.",
                 )
 
         elif event_type == "BOOKING_CANCELLED":
@@ -118,14 +129,14 @@ class OutboxWorker:
                     recipient_user_id=student_id,
                     outbox_id=event.outbox_id,
                     title="Booking Cancelled",
-                    body=msg
+                    body=msg,
                 )
             if mentor_id:
                 repo.create_notification(
                     recipient_user_id=mentor_id,
                     outbox_id=event.outbox_id,
                     title="Booking Cancelled",
-                    body=msg
+                    body=msg,
                 )
 
         elif event_type == "SESSION_OUTCOME_RECORDED":
@@ -136,7 +147,7 @@ class OutboxWorker:
                     recipient_user_id=student_id,
                     outbox_id=event.outbox_id,
                     title=f"Session Marked {status}",
-                    body="Your mentor has recorded the discussion outcomes and skill evaluation. Please submit your feedback."
+                    body="Your mentor has recorded the discussion outcomes and skill evaluation. Please submit your feedback.",
                 )
 
         elif event_type == "MENTOR_REVIEW_SUBMITTED":
@@ -147,22 +158,36 @@ class OutboxWorker:
                     recipient_user_id=mentor_id,
                     outbox_id=event.outbox_id,
                     title="New Review Received",
-                    body=f"A mentee submitted a {rating}-star review for your mentorship session."
+                    body=f"A mentee submitted a {rating}-star review for your mentorship session.",
                 )
                 # Invalidate cached mentor profile to reflect updated score
                 CacheService.invalidate_mentor_profile(mentor_id)
+
+        elif event_type == "SESSION_FEEDBACK_SUBMITTED":
+            recipient_id = payload.get("recipient_user_id")
+            if recipient_id:
+                repo.create_notification(
+                    recipient_user_id=recipient_id,
+                    outbox_id=event.outbox_id,
+                    title="New Session Feedback",
+                    body="The other participant submitted feedback for your completed session.",
+                )
 
     def run_once(self) -> int:
         return self.process_pending_events()
 
     def run_forever(self):
         self._running = True
-        print(f"[*] AlumniConnect Outbox Worker active. Polling notification_outbox every {self.poll_interval}s...")
+        print(
+            f"[*] AlumniConnect Outbox Worker active. Polling notification_outbox every {self.poll_interval}s..."
+        )
         try:
             while self._running:
                 dispatched = self.process_pending_events()
                 if dispatched > 0:
-                    print(f"[{time.strftime('%X')}] [Outbox Worker] Processed & dispatched {dispatched} event(s)")
+                    print(
+                        f"[{time.strftime('%X')}] [Outbox Worker] Processed & dispatched {dispatched} event(s)"
+                    )
                 time.sleep(self.poll_interval)
         except KeyboardInterrupt:
             print("\n[*] Outbox Worker shutting down...")
@@ -172,4 +197,3 @@ outbox_worker = OutboxWorker()
 
 if __name__ == "__main__":
     outbox_worker.run_forever()
-

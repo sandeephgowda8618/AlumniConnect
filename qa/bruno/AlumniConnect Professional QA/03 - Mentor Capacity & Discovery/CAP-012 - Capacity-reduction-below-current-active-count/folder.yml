@@ -1,0 +1,6 @@
+info:
+  name: CAP-012 - Capacity-reduction-below-current-active-count
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

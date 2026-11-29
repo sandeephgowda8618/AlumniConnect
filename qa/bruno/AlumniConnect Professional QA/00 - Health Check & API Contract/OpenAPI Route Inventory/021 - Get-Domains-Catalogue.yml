@@ -1,0 +1,31 @@
+info:
+  name: API contract - GET /api/v1/catalogues/domains
+  type: http
+  seq: 21
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/catalogues/domains'
+  auth:
+    type: none
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/catalogues/domains - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"domain_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"domain_name\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_domains_catalogue_api_v1_catalogues_domains_get`
+
+
+  Retrieves standard mentorship domains catalogue with Redis caching.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,0 +1,6 @@
+info:
+  name: ID-001 - Student-registration---fully-valid-record
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

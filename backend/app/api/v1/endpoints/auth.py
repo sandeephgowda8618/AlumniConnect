@@ -1,5 +1,4 @@
-"""AlumniConnect Authentication Endpoints
-"""
+"""AlumniConnect Authentication Endpoints"""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -8,8 +7,11 @@ from app.core.database import get_db
 from app.api.deps import get_current_user
 from app.services.auth_service import AuthService
 from app.schemas.auth import (
-    LoginRequest, TokenResponse, RegisterStudentRequest,
-    RegisterMentorRequest, UserOut
+    LoginRequest,
+    TokenResponse,
+    RegisterStudentRequest,
+    RegisterMentorRequest,
+    UserOut,
 )
 from app.models.entities import UserAccount
 
@@ -35,7 +37,7 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
         "user_id": user.user_id,
         "role": role_code,
         "display_name": user.display_name,
-        "email": user.email
+        "email": user.email,
     }
 
 
@@ -54,7 +56,7 @@ def register_student(request: RegisterStudentRequest, db: Session = Depends(get_
             batch_year=request.batch_year,
             expected_grad_year=request.expected_graduation_year,
             career_goal=request.career_goal,
-            bio=request.bio
+            bio=request.bio,
         )
         return {
             "access_token": token,
@@ -62,7 +64,7 @@ def register_student(request: RegisterStudentRequest, db: Session = Depends(get_
             "user_id": user.user_id,
             "role": "STUDENT",
             "display_name": user.display_name,
-            "email": user.email
+            "email": user.email,
         }
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -82,7 +84,7 @@ def register_mentor(request: RegisterMentorRequest, db: Session = Depends(get_db
             years_experience=request.years_experience,
             current_company_id=request.current_company_id,
             max_active_mentees=request.max_active_mentees,
-            professional_summary=request.professional_summary
+            professional_summary=request.professional_summary,
         )
         return {
             "access_token": token,
@@ -90,7 +92,7 @@ def register_mentor(request: RegisterMentorRequest, db: Session = Depends(get_db
             "user_id": user.user_id,
             "role": "MENTOR",
             "display_name": user.display_name,
-            "email": user.email
+            "email": user.email,
         }
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -105,6 +107,5 @@ def get_current_actor(current_user: UserAccount = Depends(get_current_user)):
         "role_code": current_user.role.role_code if current_user.role else "STUDENT",
         "email": current_user.email,
         "display_name": current_user.display_name,
-        "account_status": current_user.account_status
+        "account_status": current_user.account_status,
     }
-

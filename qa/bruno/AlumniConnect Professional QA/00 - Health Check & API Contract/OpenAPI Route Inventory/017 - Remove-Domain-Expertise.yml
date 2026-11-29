@@ -1,0 +1,38 @@
+info:
+  name: API contract - DELETE /api/v1/mentors/domains/{domain_id}
+  type: http
+  seq: 17
+  tags:
+  - openapi
+  - contract
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/mentors/domains/{{domainId}}'
+  params:
+  - name: domain_id
+    value: '{{domainId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - DELETE /api/v1/mentors/domains/{domain_id} - HTTP contract\", function () {\n \
+      \ expect(res.status).to.equal(204);\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `remove_domain_expertise_api_v1_mentors_domains__domain_id__delete`
+
+
+  Removes a domain specialization from the mentor''s profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

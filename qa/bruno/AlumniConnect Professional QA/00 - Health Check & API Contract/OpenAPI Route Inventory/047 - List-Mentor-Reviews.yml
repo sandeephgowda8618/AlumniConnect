@@ -1,0 +1,36 @@
+info:
+  name: API contract - GET /api/v1/reviews/mentor/{mentor_id}
+  type: http
+  seq: 47
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/reviews/mentor/{{mentorId}}'
+  params:
+  - name: mentor_id
+    value: '{{mentorId}}'
+    type: path
+  auth:
+    type: none
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/reviews/mentor/{mentor_id} - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"review_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"session_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      rating\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `list_mentor_reviews_api_v1_reviews_mentor__mentor_id__get`
+
+
+  Lists public reviews submitted for a mentor.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

@@ -1,0 +1,37 @@
+info:
+  name: 16 - Verify exactly two active allocations
+  type: http
+  seq: 16
+  tags:
+  - E2E-002
+  - CAP-001
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/allocations/mentor'
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: 'const missing = ["mentorToken"].filter(k => !bru.getVar(k)); if (missing.length) throw new Error(''Missing
+      workflow prerequisite variables: '' + missing.join('', ''));'
+  - type: tests
+    code: "test(\"16 - Verify exactly two active allocations - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"allocation_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"request_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      student_user_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"student_name\");\n  if\
+      \ (res.body.length) expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      mentor_name\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"domain_name\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"allocation_status\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      allocated_at\");\n});"
+  - type: tests
+    code: test("Capacity increase allows exactly two active allocations", function(){ expect(res.status).to.equal(200);
+      const rows=Array.isArray(res.body)?res.body:res.body.items; expect(rows.filter(x=>x.allocation_status==="ACTIVE")).to.have.length(2);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-002 ordered step 16; fresh synthetic actors are created by this workflow.

@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Authentication and Identity
-"""
+"""AlumniConnect Pydantic Schemas for Authentication and Identity"""
 
 from typing import Optional
 from pydantic import BaseModel

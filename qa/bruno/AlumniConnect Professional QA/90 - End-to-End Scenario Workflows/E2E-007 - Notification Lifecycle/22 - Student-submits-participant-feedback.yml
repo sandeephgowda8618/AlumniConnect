@@ -1,0 +1,38 @@
+info:
+  name: 22 - Student submits participant feedback
+  type: http
+  seq: 22
+  tags:
+  - E2E-007
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/reviews/feedback'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: "{\n  \"session_id\": \"{{sessionId}}\",\n  \"communication_rating\": 5,\n  \"helpfulness_rating\": 5,\n\
+      \  \"technical_preparation_rating\": 5,\n  \"comments\": \"Bruno E2E feedback {{runId}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.feedback_id === undefined || payload.feedback_id ===\
+      \ null) {\n  throw new Error(\"Missing required response field feedback_id; dependent workflow must stop\"\
+      );\n}\nbru.setVar(\"feedbackId\", payload.feedback_id);"
+  - type: tests
+    code: "test(\"22 - Student submits participant feedback - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"feedback_id\");\n  expect(res.body).to.have.property(\"\
+      session_id\");\n  expect(res.body).to.have.property(\"submitted_by_user_id\");\n  expect(res.body).to.have.property(\"\
+      submitted_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 22. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

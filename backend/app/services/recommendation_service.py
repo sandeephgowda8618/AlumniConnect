@@ -17,15 +17,9 @@ from app.repositories.profile_repository import ProfileRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.recommendation_repository import RecommendationRepository
 from app.services.cache_service import CacheService
-from app.models.entities import StudentProfile, MentorProfile, UserAccount
 
 
-PROFICIENCY_WEIGHTS = {
-    "BEGINNER": 0.35,
-    "INTERMEDIATE": 0.65,
-    "ADVANCED": 0.85,
-    "EXPERT": 1.00
-}
+PROFICIENCY_WEIGHTS = {"BEGINNER": 0.35, "INTERMEDIATE": 0.65, "ADVANCED": 0.85, "EXPERT": 1.00}
 
 
 class RecommendationService:
@@ -35,8 +29,13 @@ class RecommendationService:
         self.review_repo = ReviewRepository(db)
         self.rec_repo = RecommendationRepository(db)
 
-    def get_recommendations_for_student(self, student_user_id: int, filters: Optional[Dict[str, Any]] = None,
-                                        limit: int = 10, skip_cache: bool = False) -> Dict[str, Any]:
+    def get_recommendations_for_student(
+        self,
+        student_user_id: int,
+        filters: Optional[Dict[str, Any]] = None,
+        limit: int = 10,
+        skip_cache: bool = False,
+    ) -> Dict[str, Any]:
         filters = filters or {}
 
         # 1. Check Redis Cache
@@ -49,7 +48,7 @@ class RecommendationService:
                     "algorithm_version": "v1.0-graph-weighted",
                     "executed_at": datetime.utcnow(),
                     "results": cached,
-                    "from_cache": True
+                    "from_cache": True,
                 }
 
         # 2. Retrieve Student Profile from MySQL
@@ -61,11 +60,17 @@ class RecommendationService:
                 "algorithm_version": "v1.0-graph-weighted",
                 "executed_at": datetime.utcnow(),
                 "results": [],
-                "from_cache": False
+                "from_cache": False,
             }
 
-        student_skills = {sk.skill_id: (sk.skill.skill_name, PROFICIENCY_WEIGHTS.get(sk.proficiency_level, 0.5)) for sk in student.skills}
-        student_domains = {di.domain_id: (di.domain.domain_name, max(1, 4 - di.priority_order)) for di in student.domain_interests}
+        student_skills = {
+            sk.skill_id: (sk.skill.skill_name, PROFICIENCY_WEIGHTS.get(sk.proficiency_level, 0.5))
+            for sk in student.skills
+        }
+        student_domains = {
+            di.domain_id: (di.domain.domain_name, max(1, 4 - di.priority_order))
+            for di in student.domain_interests
+        }
 
         # 3. Neo4j Graph Candidate Discovery (shared skills, domains, alumni links)
         skill_cand_graph = graph_client.engine.find_shared_skill_candidates(student_user_id)
@@ -109,18 +114,30 @@ class RecommendationService:
                 continue
 
             # User filters
-            if filters.get("min_years_experience") and float(mentor.years_experience or 0) < filters["min_years_experience"]:
+            if (
+                filters.get("min_years_experience")
+                and float(mentor.years_experience or 0) < filters["min_years_experience"]
+            ):
                 continue
-            if filters.get("company_ids") and mentor.current_company_id not in filters["company_ids"]:
+            if (
+                filters.get("company_ids")
+                and mentor.current_company_id not in filters["company_ids"]
+            ):
                 continue
             if filters.get("domain_ids"):
-                m_doms = {de.domain_id for de in mentor.domain_expertises}
-                if not m_doms.intersection(set(filters["domain_ids"])):
+                mentor_domain_ids = {de.domain_id for de in mentor.domain_expertises}
+                if not mentor_domain_ids.intersection(set(filters["domain_ids"])):
                     continue
 
             # 5. Multi-Factor Scoring Framework (§7 & §8)
             # Factor 1: Skill similarity (wS = 30%)
-            m_skills = {sk.skill_id: (sk.skill.skill_name, PROFICIENCY_WEIGHTS.get(sk.proficiency_level, 0.5)) for sk in mentor.skills}
+            m_skills = {
+                sk.skill_id: (
+                    sk.skill.skill_name,
+                    PROFICIENCY_WEIGHTS.get(sk.proficiency_level, 0.5),
+                )
+                for sk in mentor.skills
+            }
             matched_skill_names = []
             if student_skills:
                 total_student_weight = sum(w for _, w in student_skills.values())
@@ -130,12 +147,23 @@ class RecommendationService:
                         matched_skill_names.append(sk_name)
                         m_w = m_skills[sk_id][1]
                         matched_weight += s_w * m_w
-                skill_score = (matched_weight / total_student_weight) * 100.0 if total_student_weight > 0 else 50.0
+                skill_score = (
+                    (matched_weight / total_student_weight) * 100.0
+                    if total_student_weight > 0
+                    else 50.0
+                )
             else:
                 skill_score = 50.0
 
             # Factor 2: Domain relevance (wD = 20%)
-            m_doms = {de.domain_id: (de.domain.domain_name, PROFICIENCY_WEIGHTS.get(de.expertise_level, 0.7), de.is_primary) for de in mentor.domain_expertises}
+            m_doms = {
+                de.domain_id: (
+                    de.domain.domain_name,
+                    PROFICIENCY_WEIGHTS.get(de.expertise_level, 0.7),
+                    de.is_primary,
+                )
+                for de in mentor.domain_expertises
+            }
             matched_domain_names = []
             if student_domains:
                 total_domain_prio = sum(p for _, p in student_domains.values())
@@ -145,7 +173,11 @@ class RecommendationService:
                         matched_domain_names.append(d_name)
                         d_strength = m_doms[d_id][1]
                         matched_domain_score += p * d_strength
-                domain_score = (matched_domain_score / total_domain_prio) * 100.0 if total_domain_prio > 0 else 50.0
+                domain_score = (
+                    (matched_domain_score / total_domain_prio) * 100.0
+                    if total_domain_prio > 0
+                    else 50.0
+                )
             else:
                 domain_score = 50.0
 
@@ -170,11 +202,11 @@ class RecommendationService:
 
             # Overall Weighted Score
             overall = (
-                settings.WEIGHT_SKILL * skill_score +
-                settings.WEIGHT_DOMAIN * domain_score +
-                settings.WEIGHT_EXPERIENCE * exp_score +
-                settings.WEIGHT_CAREER * career_score +
-                settings.WEIGHT_QUALITY * quality_score
+                settings.WEIGHT_SKILL * skill_score
+                + settings.WEIGHT_DOMAIN * domain_score
+                + settings.WEIGHT_EXPERIENCE * exp_score
+                + settings.WEIGHT_CAREER * career_score
+                + settings.WEIGHT_QUALITY * quality_score
             )
             overall = round(overall, 2)
 
@@ -213,7 +245,7 @@ class RecommendationService:
                 "shared_alumni": is_alumni,
                 "average_rating": mentor_avg if v > 0 else None,
                 "review_count": v,
-                "accepting_requests": mentor.accepting_requests
+                "accepting_requests": mentor.accepting_requests,
             }
             eligible_candidates.append(candidate_dict)
 
@@ -232,7 +264,7 @@ class RecommendationService:
                 student_user_id=student_user_id,
                 algorithm_version="v1.0-graph-weighted",
                 input_goal=student.career_goal,
-                filter_snapshot=filters
+                filter_snapshot=filters,
             )
             self.rec_repo.save_candidates(run.run_id, top_candidates)
             self.db.commit()
@@ -250,6 +282,5 @@ class RecommendationService:
             "algorithm_version": "v1.0-graph-weighted",
             "executed_at": datetime.utcnow(),
             "results": top_candidates,
-            "from_cache": False
+            "from_cache": False,
         }
-

@@ -1,0 +1,31 @@
+info:
+  name: API contract - GET /api/v1/analytics/domain-requests
+  type: http
+  seq: 64
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/analytics/domain-requests'
+  auth:
+    type: bearer
+    token: '{{adminToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/analytics/domain-requests - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_domain_requests_api_v1_analytics_domain_requests_get`
+
+
+  Request distribution by department and domain (Q21).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

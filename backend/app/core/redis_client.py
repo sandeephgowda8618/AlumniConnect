@@ -15,6 +15,7 @@ logger = logging.getLogger("alumniconnect.redis")
 
 class InMemoryCacheStore:
     """Thread-safe in-memory key-value store matching Redis TTL and Hash semantics."""
+
     def __init__(self):
         self._data: Dict[str, Any] = {}
         self._expires: Dict[str, float] = {}
@@ -84,6 +85,7 @@ class InMemoryCacheStore:
 
 class RedisManager:
     """Manages Redis connection with graceful in-memory fallback."""
+
     def __init__(self):
         self._client = None
         self._is_connected = False
@@ -93,6 +95,7 @@ class RedisManager:
     def _init_connection(self):
         try:
             import redis
+
             client = redis.Redis(
                 host=settings.REDIS_HOST,
                 port=settings.REDIS_PORT,
@@ -100,7 +103,7 @@ class RedisManager:
                 password=settings.REDIS_PASSWORD,
                 decode_responses=True,
                 socket_timeout=1.0,
-                socket_connect_timeout=1.0
+                socket_connect_timeout=1.0,
             )
             client.ping()
             self._client = client
@@ -115,7 +118,9 @@ class RedisManager:
     def is_live_redis(self) -> bool:
         return self._is_connected and self._client is not None
 
-    def build_key(self, feature: str, resource: str, identifier: Any, variant: Optional[str] = None) -> str:
+    def build_key(
+        self, feature: str, resource: str, identifier: Any, variant: Optional[str] = None
+    ) -> str:
         """Constructs standardized key: ac:{env}:v1:{feature}:{resource}:{identifier}[:{variant}]"""
         base = f"{settings.REDIS_KEY_PREFIX}{feature}:{resource}:{identifier}"
         return f"{base}:{variant}" if variant else base
@@ -178,4 +183,3 @@ class RedisManager:
 
 
 redis_client = RedisManager()
-

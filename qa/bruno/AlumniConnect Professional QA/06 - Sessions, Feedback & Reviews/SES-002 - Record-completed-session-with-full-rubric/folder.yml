@@ -1,0 +1,6 @@
+info:
+  name: SES-002 - Record-completed-session-with-full-rubric
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

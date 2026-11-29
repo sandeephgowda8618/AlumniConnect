@@ -1,5 +1,4 @@
-"""AlumniConnect Recommendation Endpoints
-"""
+"""AlumniConnect Recommendation Endpoints"""
 
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
@@ -20,7 +19,7 @@ def discover_mentors(
     limit: int = Query(10, ge=1, le=50),
     skip_cache: bool = Query(False),
     current_user: UserAccount = Depends(require_student),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Executes the Neo4j graph traversal and multi-factor ranking recommendation pipeline."""
     service = RecommendationService(db)
@@ -29,7 +28,6 @@ def discover_mentors(
         student_user_id=current_user.user_id,
         filters=filter_dict,
         limit=limit,
-        skip_cache=skip_cache
+        skip_cache=skip_cache,
     )
     return results
-

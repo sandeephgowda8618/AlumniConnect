@@ -1,0 +1,6 @@
+info:
+  name: CAP-008 - Two-requests-compete-for-the-last-capacity-simultaneously
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

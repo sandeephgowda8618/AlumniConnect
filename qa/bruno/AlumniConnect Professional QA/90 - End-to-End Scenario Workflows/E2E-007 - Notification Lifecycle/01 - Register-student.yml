@@ -1,0 +1,41 @@
+info:
+  name: 01 - Register student
+  type: http
+  seq: 1
+  tags:
+  - E2E-007
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/auth/register/student'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: none
+  body:
+    type: json
+    data: "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\",\n  \"display_name\":\
+      \ \"QA Student {{runId}}\",\n  \"student_number\": \"QAS-{{runId}}\",\n  \"department_id\": \"{{departmentId}}\"\
+      ,\n  \"programme\": \"QA Test Programme\",\n  \"batch_year\": 2026\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: 'if (!bru.getVar(''runId'')) bru.setVar(''runId'', Date.now().toString());
+
+      const runId = bru.getVar(''runId''); bru.setVar(''studentEmail'',''qa.student+''+runId+''@example.test'');
+      bru.setVar(''studentPassword'',bru.getVar(''testPassword''));'
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.user_id === undefined || payload.user_id === null)\
+      \ {\n  throw new Error(\"Missing required response field user_id; dependent workflow must stop\");\n}\nbru.setVar(\"\
+      studentId\", payload.user_id);"
+  - type: tests
+    code: "test(\"01 - Register student - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"access_token\");\n  expect(res.body).to.have.property(\"\
+      user_id\");\n  expect(res.body).to.have.property(\"role\");\n  expect(res.body).to.have.property(\"display_name\"\
+      );\n  expect(res.body).to.have.property(\"email\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 1. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

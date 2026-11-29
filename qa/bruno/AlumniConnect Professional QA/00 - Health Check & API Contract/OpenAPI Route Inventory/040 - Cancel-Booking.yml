@@ -1,0 +1,44 @@
+info:
+  name: API contract - POST /api/v1/bookings/{booking_id}/cancel
+  type: http
+  seq: 40
+  tags:
+  - openapi
+  - contract
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel'
+  params:
+  - name: booking_id
+    value: '{{bookingId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - POST /api/v1/bookings/{booking_id}/cancel - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"booking_id\");\n  expect(res.body).to.have.property(\"\
+      allocation_id\");\n  expect(res.body).to.have.property(\"availability_id\");\n  expect(res.body).to.have.property(\"\
+      booking_type\");\n  expect(res.body).to.have.property(\"booking_status\");\n  expect(res.body).to.have.property(\"\
+      booked_at\");\n  expect(res.body).to.have.property(\"idempotency_key\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `cancel_booking_api_v1_bookings__booking_id__cancel_post`
+
+
+  Participant cancels an upcoming booking with cutoff validation (SP03).
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

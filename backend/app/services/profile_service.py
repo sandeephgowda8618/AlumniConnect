@@ -31,74 +31,76 @@ class ProfileService:
             return None
         # Graph update
         graph_client.engine.upsert_student(
-            student.user_id, student.user_id, student.department_id,
-            student.programme, student.expected_graduation_year or 0
+            student.user_id,
+            student.user_id,
+            student.department_id,
+            student.programme,
+            student.expected_graduation_year or 0,
         )
         CacheService.invalidate_student_recommendations(user_id)
         self.db.commit()
         return self._format_student(student)
 
-    def add_student_skill(self, student_id: int, skill_id: int, proficiency: str, years: float = 0.0) -> Dict[str, Any]:
-        item = self.repo.add_student_skill(student_id, skill_id, proficiency, years)
+    def add_student_skill(
+        self, student_id: int, skill_id: int, proficiency: str, years: float = 0.0
+    ) -> Dict[str, Any]:
+        self.repo.add_student_skill(student_id, skill_id, proficiency, years)
         graph_client.engine.set_student_skill(student_id, skill_id, proficiency, years)
         CacheService.invalidate_student_recommendations(student_id)
         self.db.commit()
-        return {"student_user_id": student_id, "skill_id": skill_id, "proficiency_level": proficiency, "years_experience": years}
+        return {
+            "student_user_id": student_id,
+            "skill_id": skill_id,
+            "proficiency_level": proficiency,
+            "years_experience": years,
+        }
 
     def remove_student_skill(self, student_id: int, skill_id: int) -> bool:
         res = self.repo.remove_student_skill(student_id, skill_id)
-        s_node = f"Student:{student_id}"
-        sk_node = f"Skill:{skill_id}"
-        if graph_client.engine.g.has_edge(s_node, sk_node):
-            graph_client.engine.g.remove_edge(s_node, sk_node)
+        graph_client.engine.remove_student_skill(student_id, skill_id)
         CacheService.invalidate_student_recommendations(student_id)
         self.db.commit()
         return res
 
-    def add_student_domain(self, student_id: int, domain_id: int, priority: int, notes: Optional[str] = None) -> Dict[str, Any]:
-        item = self.repo.add_student_domain(student_id, domain_id, priority, notes)
+    def add_student_domain(
+        self, student_id: int, domain_id: int, priority: int, notes: Optional[str] = None
+    ) -> Dict[str, Any]:
+        self.repo.add_student_domain(student_id, domain_id, priority, notes)
         graph_client.engine.set_student_domain_interest(student_id, domain_id, priority)
         CacheService.invalidate_student_recommendations(student_id)
         self.db.commit()
-        return {"student_user_id": student_id, "domain_id": domain_id, "priority_order": priority, "interest_notes": notes}
+        return {
+            "student_user_id": student_id,
+            "domain_id": domain_id,
+            "priority_order": priority,
+            "interest_notes": notes,
+        }
 
     def remove_student_domain(self, student_id: int, domain_id: int) -> bool:
         res = self.repo.remove_student_domain(student_id, domain_id)
-        s_node = f"Student:{student_id}"
-        d_node = f"Domain:{domain_id}"
-        if graph_client.engine.g.has_edge(s_node, d_node):
-            graph_client.engine.g.remove_edge(s_node, d_node)
+        graph_client.engine.remove_student_domain_interest(student_id, domain_id)
         CacheService.invalidate_student_recommendations(student_id)
         self.db.commit()
         return res
 
-    def sync_student_skills_and_domains(self, student_id: int, skills: List[Dict[str, Any]], domains: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    def sync_student_skills_and_domains(
+        self, student_id: int, skills: List[Dict[str, Any]], domains: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, Any]]:
         self.repo.sync_student_skills(student_id, skills)
         self.repo.sync_student_domains(student_id, domains)
 
-        # Update in-memory graph edges
-        s_node = f"Student:{student_id}"
-        if graph_client.engine.g.has_node(s_node):
-            edges_to_remove = []
-            for u, v, data in graph_client.engine.g.out_edges(s_node, data=True):
-                if data.get("type") in ("HAS_SKILL", "INTERESTED_IN"):
-                    edges_to_remove.append((u, v))
-            for u, v in edges_to_remove:
-                graph_client.engine.g.remove_edge(u, v)
-
-            for sk in skills:
-                graph_client.engine.set_student_skill(
-                    student_id,
-                    sk["skill_id"],
-                    sk.get("proficiency_level", "INTERMEDIATE"),
-                    float(sk.get("years_experience", 0.0) or 0.0)
-                )
-            for idx, dom in enumerate(domains):
-                graph_client.engine.set_student_domain_interest(
-                    student_id,
-                    dom["domain_id"],
-                    dom.get("priority_order", idx + 1)
-                )
+        graph_client.engine.clear_student_profile_relationships(student_id)
+        for sk in skills:
+            graph_client.engine.set_student_skill(
+                student_id,
+                sk["skill_id"],
+                sk.get("proficiency_level", "INTERMEDIATE"),
+                float(sk.get("years_experience", 0.0) or 0.0),
+            )
+        for idx, dom in enumerate(domains):
+            graph_client.engine.set_student_domain_interest(
+                student_id, dom["domain_id"], dom.get("priority_order", idx + 1)
+            )
 
         CacheService.invalidate_student_recommendations(student_id)
         self.db.commit()
@@ -128,51 +130,81 @@ class ProfileService:
             return None
         # Invalidate public cache
         CacheService.invalidate_mentor_profile(user_id)
+        CacheService.invalidate_all_recommendations()
         # Update graph projection
         graph_client.engine.upsert_mentor(
-            mentor.user_id, mentor.user_id, mentor.alumni_department_id,
-            mentor.current_company_id, mentor.job_title, float(mentor.years_experience or 0)
+            mentor.user_id,
+            mentor.user_id,
+            mentor.alumni_department_id,
+            mentor.current_company_id,
+            mentor.job_title,
+            float(mentor.years_experience or 0),
         )
         self.db.commit()
         return self._format_mentor(mentor, is_owner=True)
 
-    def add_mentor_skill(self, mentor_id: int, skill_id: int, proficiency: str, years: float = 0.0) -> Dict[str, Any]:
-        item = self.repo.add_mentor_skill(mentor_id, skill_id, proficiency, years)
+    def add_mentor_skill(
+        self, mentor_id: int, skill_id: int, proficiency: str, years: float = 0.0
+    ) -> Dict[str, Any]:
+        self.repo.add_mentor_skill(mentor_id, skill_id, proficiency, years)
         CacheService.invalidate_mentor_profile(mentor_id)
+        CacheService.invalidate_all_recommendations()
         graph_client.engine.set_mentor_skill(mentor_id, skill_id, proficiency, years)
         self.db.commit()
-        return {"mentor_user_id": mentor_id, "skill_id": skill_id, "proficiency_level": proficiency, "years_experience": years}
+        return {
+            "mentor_user_id": mentor_id,
+            "skill_id": skill_id,
+            "proficiency_level": proficiency,
+            "years_experience": years,
+        }
 
     def remove_mentor_skill(self, mentor_id: int, skill_id: int) -> bool:
         res = self.repo.remove_mentor_skill(mentor_id, skill_id)
         CacheService.invalidate_mentor_profile(mentor_id)
-        m_node = f"Mentor:{mentor_id}"
-        sk_node = f"Skill:{skill_id}"
-        if graph_client.engine.g.has_edge(m_node, sk_node):
-            graph_client.engine.g.remove_edge(m_node, sk_node)
+        CacheService.invalidate_all_recommendations()
+        graph_client.engine.remove_mentor_skill(mentor_id, skill_id)
         self.db.commit()
         return res
 
-    def add_mentor_domain(self, mentor_id: int, domain_id: int, level: str, years: float = 0.0, is_primary: bool = False) -> Dict[str, Any]:
-        item = self.repo.add_mentor_domain(mentor_id, domain_id, level, years, is_primary)
+    def add_mentor_domain(
+        self,
+        mentor_id: int,
+        domain_id: int,
+        level: str,
+        years: float = 0.0,
+        is_primary: bool = False,
+    ) -> Dict[str, Any]:
+        self.repo.add_mentor_domain(mentor_id, domain_id, level, years, is_primary)
         CacheService.invalidate_mentor_profile(mentor_id)
+        CacheService.invalidate_all_recommendations()
         graph_client.engine.set_mentor_domain_expertise(mentor_id, domain_id, level, is_primary)
         self.db.commit()
-        return {"mentor_user_id": mentor_id, "domain_id": domain_id, "expertise_level": level, "years_experience": years, "is_primary": is_primary}
+        return {
+            "mentor_user_id": mentor_id,
+            "domain_id": domain_id,
+            "expertise_level": level,
+            "years_experience": years,
+            "is_primary": is_primary,
+        }
 
     def remove_mentor_domain(self, mentor_id: int, domain_id: int) -> bool:
         res = self.repo.remove_mentor_domain(mentor_id, domain_id)
         CacheService.invalidate_mentor_profile(mentor_id)
-        m_node = f"Mentor:{mentor_id}"
-        d_node = f"Domain:{domain_id}"
-        if graph_client.engine.g.has_edge(m_node, d_node):
-            graph_client.engine.g.remove_edge(m_node, d_node)
+        CacheService.invalidate_all_recommendations()
+        graph_client.engine.remove_mentor_domain_expertise(mentor_id, domain_id)
         self.db.commit()
         return res
 
-    def list_public_mentors(self, domain_id: Optional[int] = None, skill_id: Optional[int] = None,
-                            company_id: Optional[int] = None, min_years: Optional[float] = None) -> List[Dict[str, Any]]:
-        mentors = self.repo.list_public_mentors(domain_id=domain_id, skill_id=skill_id, company_id=company_id, min_years=min_years)
+    def list_public_mentors(
+        self,
+        domain_id: Optional[int] = None,
+        skill_id: Optional[int] = None,
+        company_id: Optional[int] = None,
+        min_years: Optional[float] = None,
+    ) -> List[Dict[str, Any]]:
+        mentors = self.repo.list_public_mentors(
+            domain_id=domain_id, skill_id=skill_id, company_id=company_id, min_years=min_years
+        )
         return [self._format_mentor(m, is_owner=False) for m in mentors]
 
     # --- Formatting helpers ensuring privacy rules ---
@@ -195,17 +227,19 @@ class ProfileService:
                     "skill_id": sk.skill_id,
                     "skill_name": sk.skill.skill_name if sk.skill else "",
                     "proficiency_level": sk.proficiency_level,
-                    "years_experience": float(sk.years_experience or 0)
-                } for sk in s.skills
+                    "years_experience": float(sk.years_experience or 0),
+                }
+                for sk in s.skills
             ],
             "domain_interests": [
                 {
                     "domain_id": di.domain_id,
                     "domain_name": di.domain.domain_name if di.domain else "",
                     "priority_order": di.priority_order,
-                    "interest_notes": di.interest_notes
-                } for di in s.domain_interests
-            ]
+                    "interest_notes": di.interest_notes,
+                }
+                for di in s.domain_interests
+            ],
         }
 
     def _format_mentor(self, m, is_owner: bool = False) -> Dict[str, Any]:
@@ -231,8 +265,9 @@ class ProfileService:
                     "skill_id": sk.skill_id,
                     "skill_name": sk.skill.skill_name if sk.skill else "",
                     "proficiency_level": sk.proficiency_level,
-                    "years_experience": float(sk.years_experience or 0)
-                } for sk in m.skills
+                    "years_experience": float(sk.years_experience or 0),
+                }
+                for sk in m.skills
             ],
             "domain_expertises": [
                 {
@@ -240,12 +275,12 @@ class ProfileService:
                     "domain_name": de.domain.domain_name if de.domain else "",
                     "expertise_level": de.expertise_level,
                     "years_experience": float(de.years_experience or 0),
-                    "is_primary": de.is_primary
-                } for de in m.domain_expertises
+                    "is_primary": de.is_primary,
+                }
+                for de in m.domain_expertises
             ],
             "active_mentees_count": active_mentees,
             "average_rating": avg if count > 0 else None,
-            "review_count": count
+            "review_count": count,
         }
         return data
-

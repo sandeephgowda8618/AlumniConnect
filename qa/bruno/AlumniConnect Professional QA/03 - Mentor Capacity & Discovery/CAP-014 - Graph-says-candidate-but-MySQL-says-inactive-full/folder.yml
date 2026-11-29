@@ -1,0 +1,6 @@
+info:
+  name: CAP-014 - Graph-says-candidate-but-MySQL-says-inactive-full
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

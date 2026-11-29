@@ -1,0 +1,5 @@
+info:
+  name: 07 - Notifications & Outbox
+  type: folder
+  seq: 1
+docs: Notification API probes; transactional outbox/worker cases require companion evidence.

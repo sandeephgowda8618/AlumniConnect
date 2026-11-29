@@ -1,0 +1,36 @@
+info:
+  name: API contract - GET /api/v1/sessions/{session_id}
+  type: http
+  seq: 43
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/sessions/{{sessionId}}'
+  params:
+  - name: session_id
+    value: '{{sessionId}}'
+    type: path
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/sessions/{session_id} - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"session_id\");\n  expect(res.body).to.have.property(\"\
+      booking_id\");\n  expect(res.body).to.have.property(\"session_status\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_session_details_api_v1_sessions__session_id__get`
+
+
+  Retrieves session evaluation notes and skill assessment rubrics.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

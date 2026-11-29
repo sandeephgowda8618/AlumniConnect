@@ -1,0 +1,29 @@
+info:
+  name: 05 - Read domains and capture domain ID
+  type: http
+  seq: 5
+  tags:
+  - E2E-007
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/catalogues/domains'
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"05 - Read domains and capture domain ID - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"domain_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"domain_name\");\n});"
+  - type: after-response
+    code: const payload=res.body; if (!Array.isArray(payload) || !payload[0] || payload[0].domain_id == null) throw
+      new Error("No seeded domain returned; stop E2E"); bru.setVar("domainId", payload[0].domain_id);
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 5. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

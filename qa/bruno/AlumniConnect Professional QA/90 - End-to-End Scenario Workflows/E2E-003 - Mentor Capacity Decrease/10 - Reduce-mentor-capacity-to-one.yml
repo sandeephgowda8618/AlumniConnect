@@ -1,0 +1,36 @@
+info:
+  name: 10 - Reduce mentor capacity to one
+  type: http
+  seq: 10
+  tags:
+  - E2E-003
+  - CAP-002
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/mentors/profile'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"max_active_mentees\": 1,\n  \"accepting_requests\": true\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: 'const missing = ["mentorToken"].filter(k => !bru.getVar(k)); if (missing.length) throw new Error(''Missing
+      workflow prerequisite variables: '' + missing.join('', ''));'
+  - type: tests
+    code: "test(\"10 - Reduce mentor capacity to one - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"job_title\");\n  expect(res.body).to.have.property(\"\
+      years_experience\");\n  expect(res.body).to.have.property(\"max_active_mentees\");\n  expect(res.body).to.have.property(\"\
+      accepting_requests\");\n  expect(res.body).to.have.property(\"department_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-003 ordered step 10; fresh synthetic actors are created by this workflow.

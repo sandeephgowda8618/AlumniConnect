@@ -8,11 +8,11 @@ import {
   TrendingUp, Star, Database, ArrowRight
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { PlatformOverviewStats } from '@/types';
+import { PlatformOverviewStats, SkillDemandSupplyItem } from '@/types';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<PlatformOverviewStats | null>(null);
-  const [demandSupply, setDemandSupply] = useState<any[]>([]);
+  const [demandSupply, setDemandSupply] = useState<SkillDemandSupplyItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -64,9 +64,11 @@ export default function AdminDashboardPage() {
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Users</p>
               <Users className="w-4 h-4 text-blue-500" />
             </div>
-            <h3 className="text-3xl font-extrabold text-slate-900 mt-2">{stats?.total_users || 0}</h3>
+            <h3 className="text-3xl font-extrabold text-slate-900 mt-2">
+              {(stats?.total_students || 0) + (stats?.total_mentors || 0)}
+            </h3>
             <p className="text-xs text-slate-500 mt-1">
-              {stats?.active_students || 0} Students • {stats?.active_mentors || 0} Mentors
+              {stats?.total_students || 0} Students • {stats?.total_mentors || 0} Mentors
             </p>
           </div>
 
@@ -94,9 +96,9 @@ export default function AdminDashboardPage() {
               <Star className="w-4 h-4 text-amber-500 fill-current" />
             </div>
             <h3 className="text-3xl font-extrabold text-slate-900 mt-2">
-              {stats?.average_mentor_rating ? stats.average_mentor_rating.toFixed(2) : '5.00'}
+              {(stats?.average_platform_rating ?? 0).toFixed(2)}
             </h3>
-            <p className="text-xs text-slate-500 mt-1">{stats?.total_reviews || 0} Total Reviews (Q22)</p>
+            <p className="text-xs text-slate-500 mt-1">Platform average rating</p>
           </div>
         </div>
 
@@ -127,9 +129,9 @@ export default function AdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {demandSupply.map(item => (
-                  <tr key={item.domain_id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4 font-bold text-slate-800">{item.domain_name}</td>
-                    <td className="py-3 px-4 text-center font-semibold text-blue-600">{item.student_interest_count}</td>
+                  <tr key={item.skill_id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-bold text-slate-800">{item.skill_name}</td>
+                    <td className="py-3 px-4 text-center font-semibold text-blue-600">{item.student_demand_count}</td>
                     <td className="py-3 px-4 text-center font-semibold text-emerald-600">{item.mentor_supply_count}</td>
                     <td className="py-3 px-4 text-center font-bold text-slate-800">{item.ratio}x</td>
                     <td className="py-3 px-4 text-right">

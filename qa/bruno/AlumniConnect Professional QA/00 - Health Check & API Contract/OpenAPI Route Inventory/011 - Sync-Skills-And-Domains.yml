@@ -1,0 +1,40 @@
+info:
+  name: API contract - PUT /api/v1/students/skills-and-domains
+  type: http
+  seq: 11
+  tags:
+  - openapi
+  - contract
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/students/skills-and-domains'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+  body:
+    type: json
+    data: '{}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - PUT /api/v1/students/skills-and-domains - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"email\");\n  expect(res.body).to.have.property(\"\
+      student_number\");\n  expect(res.body).to.have.property(\"department_id\");\n  expect(res.body).to.have.property(\"\
+      programme\");\n  expect(res.body).to.have.property(\"batch_year\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `sync_skills_and_domains_api_v1_students_skills_and_domains_put`
+
+
+  Atomically synchronizes student skills and domain interests in SQL, graph, and invalidates recommendation cache.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

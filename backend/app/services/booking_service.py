@@ -3,7 +3,7 @@ Implements SP02 Atomic Booking Creation (concurrency row-locks, overlap guards, 
 and SP03 Booking Cancellation.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from app.repositories.booking_repository import BookingRepository
@@ -14,7 +14,7 @@ from app.repositories.session_repository import SessionRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.repositories.audit_repository import AuditRepository
 from app.core.config import settings
-from app.models.entities import Booking, MentorAvailability, MentorshipSession, UserAccount, StudentProfile
+from app.models.entities import Booking, UserAccount, StudentProfile
 
 
 class BookingService:
@@ -28,20 +28,40 @@ class BookingService:
         self.notif_repo = NotificationRepository(db)
         self.audit_repo = AuditRepository(db)
 
-    def create_booking(self, actor_user_id: int, availability_id: int,
-                       allocation_id: int, booking_type: str = "MENTORSHIP",
-                       idempotency_key: Optional[str] = None) -> Booking:
+    def create_booking(
+        self,
+        actor_user_id: int,
+        availability_id: int,
+        allocation_id: int,
+        booking_type: str = "MENTORSHIP",
+        idempotency_key: Optional[str] = None,
+    ) -> Booking:
         """Executes the SP02 Atomic Booking Transaction with row locks and overlap checks."""
         if not idempotency_key:
-            idempotency_key = f"idem:{actor_user_id}:{availability_id}:{int(datetime.utcnow().timestamp())}"
+            idempotency_key = (
+                f"idem:{actor_user_id}:{availability_id}:{int(datetime.utcnow().timestamp())}"
+            )
 
         # 1. Idempotency Check (BR-T14)
         existing = self.booking_repo.get_by_idempotency_key(idempotency_key)
         if existing:
+            if (
+                existing.availability_id != availability_id
+                or existing.allocation_id != allocation_id
+                or existing.booking_type != booking_type
+            ):
+                raise ValueError(
+                    "Idempotency key was already used with a different booking payload"
+                )
             return existing
 
         # 2. Lock and verify the student actor (row-level lock on student profile prevents concurrent overlap races)
-        student = self.db.query(StudentProfile).filter(StudentProfile.user_id == actor_user_id).with_for_update().first()
+        student = (
+            self.db.query(StudentProfile)
+            .filter(StudentProfile.user_id == actor_user_id)
+            .with_for_update()
+            .first()
+        )
         if not student or not student.user or student.user.account_status != "ACTIVE":
             raise ValueError("Caller is not an active student mentee")
 
@@ -57,10 +77,14 @@ class BookingService:
             raise ValueError("Cannot reserve a slot in the past")
 
         # Check existing confirmed booking for this slot (double-booking defense)
-        existing_slot_booking = self.db.query(Booking).filter(
-            Booking.availability_id == availability_id,
-            Booking.booking_status == "CONFIRMED"
-        ).with_for_update().first()
+        existing_slot_booking = (
+            self.db.query(Booking)
+            .filter(
+                Booking.availability_id == availability_id, Booking.booking_status == "CONFIRMED"
+            )
+            .with_for_update()
+            .first()
+        )
         if existing_slot_booking:
             raise ValueError("Availability slot has already been confirmed for another booking")
 
@@ -83,7 +107,9 @@ class BookingService:
             raise ValueError("Student has an overlapping confirmed booking during this time slot")
 
         # 7. Check mentor schedule conflict
-        if self.booking_repo.check_mentor_conflict(slot.mentor_user_id, slot.starts_at, slot.ends_at):
+        if self.booking_repo.check_mentor_conflict(
+            slot.mentor_user_id, slot.starts_at, slot.ends_at
+        ):
             raise ValueError("Mentor has an overlapping confirmed booking during this time slot")
 
         # 8. Insert Booking
@@ -91,7 +117,7 @@ class BookingService:
             allocation_id=allocation_id,
             availability_id=availability_id,
             booking_type=booking_type,
-            idempotency_key=idempotency_key
+            idempotency_key=idempotency_key,
         )
 
         # 9. Update Slot Status to BOOKED
@@ -112,9 +138,9 @@ class BookingService:
                 "student_user_id": actor_user_id,
                 "mentor_user_id": slot.mentor_user_id,
                 "starts_at": slot.starts_at.isoformat(),
-                "ends_at": slot.ends_at.isoformat()
+                "ends_at": slot.ends_at.isoformat(),
             },
-            dedupe_key=dedupe
+            dedupe_key=dedupe,
         )
 
         self.db.commit()
@@ -144,7 +170,9 @@ class BookingService:
         cutoff_hours = settings.BOOKING_CANCELLATION_CUTOFF_HOURS
         time_to_slot = slot.starts_at - datetime.utcnow()
         if time_to_slot < timedelta(hours=cutoff_hours):
-            raise ValueError(f"Cancellation window closed. Bookings must be cancelled at least {cutoff_hours} hours prior to start time.")
+            raise ValueError(
+                f"Cancellation window closed. Bookings must be cancelled at least {cutoff_hours} hours prior to start time."
+            )
 
         # Update booking
         booking.booking_status = "CANCELLED"
@@ -171,9 +199,9 @@ class BookingService:
                 "cancelled_by_user_id": actor_user_id,
                 "student_user_id": req.student_user_id,
                 "mentor_user_id": req.mentor_user_id,
-                "reason": reason
+                "reason": reason,
             },
-            dedupe_key=dedupe
+            dedupe_key=dedupe,
         )
 
         self.db.commit()
@@ -184,4 +212,3 @@ class BookingService:
 
     def list_mentor_bookings(self, mentor_user_id: int) -> List[Booking]:
         return self.booking_repo.list_mentor_bookings(mentor_user_id)
-

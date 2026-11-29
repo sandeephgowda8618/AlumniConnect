@@ -1,0 +1,34 @@
+info:
+  name: API contract - GET /api/v1/mentors/profile
+  type: http
+  seq: 12
+  tags:
+  - openapi
+  - contract
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/mentors/profile'
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - GET /api/v1/mentors/profile - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"user_id\");\n  expect(res.body).to.have.property(\"\
+      display_name\");\n  expect(res.body).to.have.property(\"job_title\");\n  expect(res.body).to.have.property(\"\
+      years_experience\");\n  expect(res.body).to.have.property(\"max_active_mentees\");\n  expect(res.body).to.have.property(\"\
+      accepting_requests\");\n  expect(res.body).to.have.property(\"department_id\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `get_own_profile_api_v1_mentors_profile_get`
+
+
+  Retrieves the authenticated mentor''s full professional profile.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

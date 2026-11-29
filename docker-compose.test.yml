@@ -1,0 +1,67 @@
+name: alumniconnect-test
+
+services:
+  mysql-test:
+    image: mysql:8.0
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: alumniconnect_test
+    networks: [test]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 25s
+
+  redis-test:
+    image: redis:7-alpine
+    networks: [test]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  neo4j-test:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/test-only-alumniconnect
+    networks: [test]
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#*/}\" 'RETURN 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+
+  backend-tests:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: test
+    depends_on:
+      mysql-test: { condition: service_healthy }
+      redis-test: { condition: service_healthy }
+      neo4j-test: { condition: service_healthy }
+    environment:
+      ENVIRONMENT: test
+      DATABASE_URL: mysql+pymysql://root@mysql-test:3306/alumniconnect_test?charset=utf8mb4
+      TEST_DATABASE_URL: mysql+pymysql://root@mysql-test:3306/alumniconnect_test?charset=utf8mb4
+      REDIS_HOST: redis-test
+      REDIS_PORT: 6379
+      NEO4J_URI: bolt://neo4j-test:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: test-only-alumniconnect
+      SECRET_KEY: test-only-not-a-production-secret
+    command: >-
+      sh -c "mkdir -p reports && python -m pytest tests -v
+      --junitxml=reports/junit.xml --cov=app --cov-report=term-missing
+      --cov-report=xml:reports/coverage.xml --cov-report=html:reports/html"
+    volumes:
+      - ./reports/backend:/app/reports
+    networks: [test]
+
+networks:
+  test:
+    driver: bridge

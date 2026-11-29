@@ -3,6 +3,7 @@ import httpx
 from datetime import datetime, timedelta, timezone
 from app.main import app
 
+
 @pytest.mark.asyncio
 async def test_complete_10_step_lifecycle():
     transport = httpx.ASGITransport(app=app)
@@ -10,7 +11,7 @@ async def test_complete_10_step_lifecycle():
         # Step 1: Student Login (Aarav Sharma)
         login_res = await client.post(
             "/api/v1/auth/login",
-            json={"email": "aarav.sharma@alumniconnect.edu", "password": "Password123!"}
+            json={"email": "aarav.sharma@alumniconnect.edu", "password": "Password123!"},
         )
         assert login_res.status_code == 200, f"Student login failed: {login_res.text}"
         student_auth = login_res.json()
@@ -26,14 +27,18 @@ async def test_complete_10_step_lifecycle():
         print(f"Step 1 OK: Student logged in (user_id={student_user_id})")
 
         # Step 2: Recommendations Discovery (Neo4j graph candidate generation + 5-factor scoring)
-        rec_res = await client.post("/api/v1/recommendations/discover", json={}, headers=student_headers)
+        rec_res = await client.post(
+            "/api/v1/recommendations/discover", json={}, headers=student_headers
+        )
         assert rec_res.status_code == 200, f"Rec failed: {rec_res.text}"
         rec_run = rec_res.json()
         recs = rec_run["results"]
         assert len(recs) > 0, "No recommendations returned"
         top_rec = recs[0]
         target_mentor_id = top_rec["mentor_user_id"]
-        print(f"Step 2 OK: Top recommended mentor is {top_rec['full_name']} (score={top_rec['overall_score']})")
+        print(
+            f"Step 2 OK: Top recommended mentor is {top_rec['full_name']} (score={top_rec['overall_score']})"
+        )
 
         # Step 3: Student submits mentorship request
         req_res = await client.post(
@@ -42,9 +47,9 @@ async def test_complete_10_step_lifecycle():
                 "mentor_user_id": target_mentor_id,
                 "domain_id": 1,
                 "request_message": "E2E lifecycle test request: Guidance on Python and Machine Learning systems.",
-                "career_goal_snapshot": "Machine Learning Engineer"
+                "career_goal_snapshot": "Machine Learning Engineer",
             },
-            headers=student_headers
+            headers=student_headers,
         )
         assert req_res.status_code == 201, f"Submit request failed: {req_res.text}"
         req_data = req_res.json()
@@ -55,7 +60,7 @@ async def test_complete_10_step_lifecycle():
         # Step 4: Mentor Login (Rohit Verma) & Accept Request (SP01)
         mentor_login_res = await client.post(
             "/api/v1/auth/login",
-            json={"email": "rohit.verma@alumniconnect.edu", "password": "Password123!"}
+            json={"email": "rohit.verma@alumniconnect.edu", "password": "Password123!"},
         )
         assert mentor_login_res.status_code == 200, f"Mentor login failed: {mentor_login_res.text}"
         mentor_auth = mentor_login_res.json()
@@ -64,31 +69,31 @@ async def test_complete_10_step_lifecycle():
         assert mentor_auth["role"] == "MENTOR"
 
         mentor_prof_res = await client.get("/api/v1/mentors/profile", headers=mentor_headers)
-        assert mentor_prof_res.status_code == 200, f"Get mentor profile failed: {mentor_prof_res.text}"
-        mentor_profile = mentor_prof_res.json()
-        mentor_user_id = mentor_profile["user_id"]
+        assert mentor_prof_res.status_code == 200, (
+            f"Get mentor profile failed: {mentor_prof_res.text}"
+        )
 
         # Accept the request
         accept_res = await client.post(
-            f"/api/v1/requests/{request_id}/accept",
-            headers=mentor_headers
+            f"/api/v1/requests/{request_id}/accept", headers=mentor_headers
         )
         assert accept_res.status_code == 200, f"Accept request failed: {accept_res.text}"
         alloc_data = accept_res.json()
         allocation_id = alloc_data["allocation_id"]
         assert alloc_data["allocation_status"] == "ACTIVE"
-        print(f"Step 4 OK: Mentor accepted request {request_id}, allocation active (id={allocation_id})")
+        print(
+            f"Step 4 OK: Mentor accepted request {request_id}, allocation active (id={allocation_id})"
+        )
 
         # Step 5: Mentor publishes availability slot (WF-05, BR-AVL-01)
-        slot_start = (datetime.now(timezone.utc) + timedelta(days=5)).replace(minute=0, second=0, microsecond=0)
+        slot_start = (datetime.now(timezone.utc) + timedelta(days=5)).replace(
+            minute=0, second=0, microsecond=0
+        )
         slot_end = slot_start + timedelta(hours=1)
         slot_res = await client.post(
             "/api/v1/availability/",
-            json={
-                "starts_at": slot_start.isoformat(),
-                "ends_at": slot_end.isoformat()
-            },
-            headers=mentor_headers
+            json={"starts_at": slot_start.isoformat(), "ends_at": slot_end.isoformat()},
+            headers=mentor_headers,
         )
         assert slot_res.status_code == 201, f"Create slot failed: {slot_res.text}"
         slot_data = slot_res.json()
@@ -103,9 +108,9 @@ async def test_complete_10_step_lifecycle():
                 "availability_id": availability_id,
                 "allocation_id": allocation_id,
                 "booking_type": "MENTORSHIP",
-                "idempotency_key": f"test-idemp-{availability_id}"
+                "idempotency_key": f"test-idemp-{availability_id}",
             },
-            headers=student_headers
+            headers=student_headers,
         )
         assert book_res.status_code == 201, f"Booking failed: {book_res.text}"
         booking_data = book_res.json()
@@ -120,11 +125,13 @@ async def test_complete_10_step_lifecycle():
                 "availability_id": availability_id,
                 "allocation_id": allocation_id,
                 "booking_type": "MENTORSHIP",
-                "idempotency_key": f"test-idemp-duplicate-{availability_id}"
+                "idempotency_key": f"test-idemp-duplicate-{availability_id}",
             },
-            headers=student_headers
+            headers=student_headers,
         )
-        assert double_book_res.status_code in [400, 409], f"Double booking succeeded unexpectedly: {double_book_res.text}"
+        assert double_book_res.status_code in [400, 409], (
+            f"Double booking succeeded unexpectedly: {double_book_res.text}"
+        )
         print("Step 7 OK: Concurrency guard correctly rejected double-booking")
 
         # Step 8: Get session and Mentor records session outcome (SP04)
@@ -144,10 +151,14 @@ async def test_complete_10_step_lifecycle():
                 "next_steps": "1. Build async pipeline. 2. Implement Redis caching.",
                 "preparation_recommendation": "Review ACID isolation levels.",
                 "skill_assessments": [
-                    {"skill_id": 1, "assessment_result": "PROFICIENT", "assessment_notes": "Strong understanding"}
-                ]
+                    {
+                        "skill_id": 1,
+                        "assessment_result": "PROFICIENT",
+                        "assessment_notes": "Strong understanding",
+                    }
+                ],
             },
-            headers=mentor_headers
+            headers=mentor_headers,
         )
         assert outcome_res.status_code == 200, f"Record outcome failed: {outcome_res.text}"
         completed_session = outcome_res.json()
@@ -160,9 +171,9 @@ async def test_complete_10_step_lifecycle():
             json={
                 "session_id": session_id,
                 "rating": 5,
-                "review_text": "Incredible mentorship session! Rohit provided clear, actionable architectural guidance."
+                "review_text": "Incredible mentorship session! Rohit provided clear, actionable architectural guidance.",
             },
-            headers=student_headers
+            headers=student_headers,
         )
         assert review_res.status_code == 201, f"Submit review failed: {review_res.text}"
         review_data = review_res.json()
@@ -171,6 +182,7 @@ async def test_complete_10_step_lifecycle():
 
         # Step 10: Run outbox worker to deliver notifications & verify funnel analytics
         from app.workers.outbox_worker import OutboxWorker
+
         worker = OutboxWorker()
         dispatched = worker.process_pending_events(batch_size=20)
         print(f"Step 10a OK: Outbox worker dispatched {dispatched} pending notifications")
@@ -178,10 +190,12 @@ async def test_complete_10_step_lifecycle():
         # Admin checks funnel analytics
         admin_login = await client.post(
             "/api/v1/auth/login",
-            json={"email": "admin@alumniconnect.edu", "password": "Password123!"}
+            json={"email": "admin@alumniconnect.edu", "password": "Password123!"},
         )
         admin_token = admin_login.json()["access_token"]
-        funnel_res = await client.get("/api/v1/analytics/funnel", headers={"Authorization": f"Bearer {admin_token}"})
+        funnel_res = await client.get(
+            "/api/v1/analytics/funnel", headers={"Authorization": f"Bearer {admin_token}"}
+        )
         assert funnel_res.status_code == 200, f"Funnel analytics failed: {funnel_res.text}"
         funnel = funnel_res.json()
         assert funnel["total_requests"] >= 1

@@ -1,0 +1,42 @@
+info:
+  name: 06 - Mentor accepts first request
+  type: http
+  seq: 6
+  tags:
+  - E2E-002
+  - CAP-001
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/requests/{{requestId}}/accept'
+  params:
+  - name: request_id
+    value: '{{requestId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: 'const missing = ["mentorToken", "requestId"].filter(k => !bru.getVar(k)); if (missing.length) throw new
+      Error(''Missing workflow prerequisite variables: '' + missing.join('', ''));'
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.allocation_id === undefined || payload.allocation_id\
+      \ === null) {\n  throw new Error(\"Missing required response field allocation_id; dependent workflow must\
+      \ stop\");\n}\nbru.setVar(\"allocationAId\", payload.allocation_id);"
+  - type: tests
+    code: "test(\"06 - Mentor accepts first request - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"allocation_id\");\n  expect(res.body).to.have.property(\"\
+      request_id\");\n  expect(res.body).to.have.property(\"student_user_id\");\n  expect(res.body).to.have.property(\"\
+      student_name\");\n  expect(res.body).to.have.property(\"mentor_user_id\");\n  expect(res.body).to.have.property(\"\
+      mentor_name\");\n  expect(res.body).to.have.property(\"domain_name\");\n  expect(res.body).to.have.property(\"\
+      allocation_status\");\n  expect(res.body).to.have.property(\"allocated_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-002 ordered step 6; fresh synthetic actors are created by this workflow.

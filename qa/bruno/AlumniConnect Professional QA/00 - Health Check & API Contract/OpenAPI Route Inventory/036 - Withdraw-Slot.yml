@@ -1,0 +1,38 @@
+info:
+  name: API contract - DELETE /api/v1/availability/{availability_id}
+  type: http
+  seq: 36
+  tags:
+  - openapi
+  - contract
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/availability/{{availabilityId}}'
+  params:
+  - name: availability_id
+    value: '{{availabilityId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"API contract - DELETE /api/v1/availability/{availability_id} - HTTP contract\", function () {\n\
+      \  expect(res.status).to.equal(204);\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'OpenAPI operationId: `withdraw_slot_api_v1_availability__availability_id__delete`
+
+
+  Mentor withdraws an unbooked OPEN availability slot.
+
+
+  Schema-generated minimal example body is illustrative; replace seeded entity IDs with valid local fixture IDs
+  before mutation.'

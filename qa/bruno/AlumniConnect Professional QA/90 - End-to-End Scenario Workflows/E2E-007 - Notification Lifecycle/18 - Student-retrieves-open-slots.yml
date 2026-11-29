@@ -1,0 +1,33 @@
+info:
+  name: 18 - Student retrieves open slots
+  type: http
+  seq: 18
+  tags:
+  - E2E-007
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/availability/mentor/{{mentorId}}/open'
+  params:
+  - name: mentor_id
+    value: '{{mentorId}}'
+    type: path
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"18 - Student retrieves open slots - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('array');\n  if (res.body.length) expect(res.body[0]).to.have.property(\"availability_id\"\
+      );\n  if (res.body.length) expect(res.body[0]).to.have.property(\"mentor_user_id\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"starts_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"\
+      ends_at\");\n  if (res.body.length) expect(res.body[0]).to.have.property(\"slot_status\");\n  if (res.body.length)\
+      \ expect(res.body[0]).to.have.property(\"created_at\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-007 ordered step 18. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.

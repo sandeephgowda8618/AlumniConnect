@@ -1,0 +1,6 @@
+info:
+  name: PRO-006 - Mentor-profile-capacity-BVA
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

@@ -1,0 +1,14 @@
+name: Local example (copy values to Local)
+variables:
+- name: baseUrl
+  value: http://localhost:8000
+- name: testPassword
+  value: SET_A_LOCAL_TEST_PASSWORD
+- name: departmentId
+  value: REPLACE_WITH_SEEDED_ID
+- name: companyId
+  value: REPLACE_WITH_SEEDED_ID
+- name: skillId
+  value: REPLACE_WITH_SEEDED_ID
+- name: domainId
+  value: REPLACE_WITH_SEEDED_ID

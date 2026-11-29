@@ -1,0 +1,31 @@
+info:
+  name: 26 - Mark notification read
+  type: http
+  seq: 26
+  tags:
+  - E2E-007
+  - OUT-009
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/notifications/{{notificationId}}/read'
+  params:
+  - name: notification_id
+    value: '{{notificationId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{studentToken}}'
+runtime:
+  scripts:
+  - type: tests
+    code: "test(\"26 - Mark notification read - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      });"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: Uses notificationId captured from this workflow's student inbox.

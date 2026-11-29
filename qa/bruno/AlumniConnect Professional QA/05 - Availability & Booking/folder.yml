@@ -1,0 +1,5 @@
+info:
+  name: 05 - Availability & Booking
+  type: folder
+  seq: 1
+docs: Availability creation, slot listing, booking and cancellation cases.

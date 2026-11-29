@@ -1,0 +1,6 @@
+info:
+  name: OUT-006 - Worker-offline-while-transactions-continue
+  type: folder
+  seq: 1
+docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
+  requirements.

@@ -1,0 +1,5 @@
+info:
+  name: 08 - Administration & Reporting
+  type: folder
+  seq: 1
+docs: Admin-only actions, audit and analytics cases.

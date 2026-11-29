@@ -1,0 +1,5 @@
+info:
+  name: 90 - End-to-End Scenario Workflows
+  type: folder
+  seq: 1
+docs: Ordered business workflow requests. E2E-001 is the primary chained workflow.

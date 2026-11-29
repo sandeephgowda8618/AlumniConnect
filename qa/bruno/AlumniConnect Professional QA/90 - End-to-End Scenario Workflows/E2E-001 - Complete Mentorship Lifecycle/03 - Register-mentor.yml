@@ -1,0 +1,40 @@
+info:
+  name: 03 - Register mentor
+  type: http
+  seq: 3
+  tags:
+  - E2E-001
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/auth/register/mentor'
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: none
+  body:
+    type: json
+    data: "{\n  \"email\": \"{{mentorEmail}}\",\n  \"password\": \"{{mentorPassword}}\",\n  \"display_name\": \"\
+      QA Mentor {{runId}}\",\n  \"alumni_department_id\": \"{{departmentId}}\",\n  \"current_company_id\": \"{{companyId}}\"\
+      ,\n  \"job_title\": \"QA Mentor\",\n  \"years_experience\": 5,\n  \"max_active_mentees\": 2\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: 'if (!bru.getVar(''runId'')) bru.setVar(''runId'', Date.now().toString());
+
+      const runId = bru.getVar(''runId''); bru.setVar(''mentorEmail'',''qa.mentor+''+runId+''@example.test''); bru.setVar(''mentorPassword'',bru.getVar(''testPassword''));'
+  - type: after-response
+    code: "const payload = res.body;\nif (!payload || payload.user_id === undefined || payload.user_id === null)\
+      \ {\n  throw new Error(\"Missing required response field user_id; dependent workflow must stop\");\n}\nbru.setVar(\"\
+      mentorId\", payload.user_id);"
+  - type: tests
+    code: "test(\"03 - Register mentor - HTTP contract\", function () {\n  expect(res.status).to.equal(201);\n \
+      \ expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"access_token\");\n  expect(res.body).to.have.property(\"\
+      user_id\");\n  expect(res.body).to.have.property(\"role\");\n  expect(res.body).to.have.property(\"display_name\"\
+      );\n  expect(res.body).to.have.property(\"email\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-001 ordered step 3. Fails closed if required response values are missing.

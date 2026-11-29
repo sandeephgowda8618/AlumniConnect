@@ -203,18 +203,22 @@ All demo accounts are pre-seeded in the database with password `Password123!`:
 
 ### 1. Prerequisites
 - Python 3.12+
-- Node.js 18+ and npm
+- Node.js 22+ and npm
+- MySQL 8.0+ server running locally (or via Docker)
 - (Optional for full containerization) Docker & Docker Compose
 
 ### 2. Backend Setup
 ```bash
+# Copy environment template and configure MySQL credentials in .env
+cp .env.example backend/.env
+
 # Navigate to backend directory
 cd backend
 
 # Install Python dependencies
 pip install -r requirements.txt
 
-# Initialize database schema, stored objects, and seed data
+# Ensure MySQL is running and the 'alumniconnect' database exists, then initialize schema and seed data
 python3 -c "from app.db.init_db import init_db; init_db()"
 
 # Start FastAPI backend server
@@ -228,7 +232,7 @@ The FastAPI interactive Swagger documentation is available at: `http://localhost
 cd frontend
 
 # Install Node dependencies
-npm install
+npm ci
 
 # Start Next.js development server
 npm run dev
@@ -264,6 +268,79 @@ python3 -m pytest tests/ -v -s
 - `tests/test_workflows.py`: State machine transitions, valid decision paths, invalid transition rejection.
 - `tests/test_concurrency.py`: Idempotency key deduplication and slot race protection.
 - `tests/test_security.py`: Role-Based Access Control (RBAC) boundaries.
+
+## Local Docker, QA, and release workflow
+
+### Start the application with Docker
+
+From the repository root, make an untracked local `.env` file and set unique development-only values for `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, `REDIS_PASSWORD`, `NEO4J_PASSWORD`, and `SECRET_KEY`:
+
+```bash
+cp .env.example .env
+docker compose config
+docker compose up --build
+```
+
+The web app is at `http://localhost:3000`, FastAPI is at `http://localhost:8000`, and Swagger is at `http://localhost:8000/docs`. MySQL, Redis, and Neo4j are reachable to other Compose services by their service names and are not published on host ports. The backend health endpoint reports whether the live database, Redis, and Neo4j connections are active.
+
+Useful operations:
+
+```bash
+docker compose ps
+docker compose logs -f backend frontend
+docker compose stop
+docker compose down
+```
+
+The named volumes preserve local database/cache/graph data. `docker compose down -v` permanently deletes those local volumes; use it only when you intentionally want a full local data reset.
+
+### Run checks locally
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+cd backend
+ruff check app tests scripts
+ruff format --check app tests scripts
+mypy app
+bandit -r app -ll
+pip-audit -r requirements.txt
+```
+
+Run the backend integration suite only when a disposable MySQL server is available. It refuses any `TEST_DATABASE_URL` except the database named `alumniconnect_test`:
+
+```bash
+cd ..
+docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
+```
+
+The test Compose stack has no host-published database ports and runs against its own isolated services. Reports are written under `reports/backend/`. Remove test containers afterward with `docker compose -f docker-compose.test.yml down`; no test database volume is persisted.
+
+Frontend checks and build:
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npx tsc --noEmit
+npm audit --audit-level=high
+npm run build
+```
+
+The frontend unit tests cover login request construction, saved authentication state, and expired-token cleanup. CI uploads JUnit results and runs these tests before the production build.
+
+### Run Bruno checks
+
+The pull-request smoke suite is intentionally limited to health and read-only catalogues. It uses the pinned Bruno CLI and preserves JSON, JUnit, and HTML reports as workflow artifacts. The ordered E2E-001 mentorship lifecycle runs against fresh MySQL/Redis/Neo4j services on main, nightly, and manual dispatch. Configure repository secret `QA_TEST_PASSWORD` and repository variables `QA_DEPARTMENT_ID` and `QA_COMPANY_ID` with IDs present in the freshly initialized test database. The E2E uses a unique run ID and distinct generated student and mentor emails each time.
+
+Do not execute the full 164-request collection indiscriminately: it includes mutation, concurrency, UI/manual, and destructive scenarios that require their own test data and isolation. P0/P1/P2 folder names alone do not establish that every case is CI-ready.
+
+### Branches, checks, and releases
+
+Work on feature branches and open pull requests to `main`. Configure GitHub branch protection/rulesets so the CI and E2E checks are required; repository rules cannot be enabled by committed workflow files. The CodeQL and Dependabot configurations also need GitHub’s security features enabled for findings and update PRs to appear.
+
+After conventional commits are merged to `main`, release-please opens or updates a release PR and changelog. Merge that PR to create the GitHub Release and semantic version tag. Required CI, isolated E2E, and Docker build/vulnerability scan jobs run before release creation; the release workflow then publishes backend and frontend images to GHCR under version and immutable commit-SHA tags, with build provenance and SBOM attestations. No `latest` tag is published.
+
+Use Conventional Commit prefixes such as `feat:`, `fix:`, and `docs:` so release-please can select the appropriate semantic version increment. Review generated release notes and the version before merging the release PR; breaking changes need explicit review and must not be disguised as a patch.
 
 ---
 

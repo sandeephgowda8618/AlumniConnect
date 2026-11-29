@@ -1,5 +1,4 @@
-"""AlumniConnect Pydantic Schemas for Mentorship Requests and Allocations
-"""
+"""AlumniConnect Pydantic Schemas for Mentorship Requests and Allocations"""
 
 from typing import Optional
 from datetime import datetime
@@ -58,4 +57,3 @@ class MentorAllocationOut(BaseModel):
 
     class Config:
         from_attributes = True
-

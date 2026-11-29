@@ -1,0 +1,37 @@
+info:
+  name: 21 - Mentor records completed outcome
+  type: http
+  seq: 21
+  tags:
+  - E2E-006
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sessions/{{sessionId}}/outcome'
+  params:
+  - name: session_id
+    value: '{{sessionId}}'
+    type: path
+  headers:
+  - name: Content-Type
+    value: application/json
+  auth:
+    type: bearer
+    token: '{{mentorToken}}'
+  body:
+    type: json
+    data: "{\n  \"new_status\": \"COMPLETED\",\n  \"discussion_summary\": \"Bruno E2E completed\",\n  \"actual_start_at\"\
+      : \"{{slotStart}}\",\n  \"actual_end_at\": \"{{slotEnd}}\"\n}"
+runtime:
+  scripts:
+  - type: before-request
+    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+  - type: tests
+    code: "test(\"21 - Mentor records completed outcome - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
+      \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"session_id\");\n  expect(res.body).to.have.property(\"\
+      booking_id\");\n  expect(res.body).to.have.property(\"session_status\");\n});"
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: true
+  maxRedirects: 5
+docs: E2E-006 ordered step 21. Uses newly registered synthetic actors in this workflow run; stop on any failed prerequisite.
