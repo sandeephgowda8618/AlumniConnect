@@ -5,6 +5,7 @@ import Sidebar from '@/components/Sidebar';
 import { User, Save, CheckCircle2, Briefcase, Award, Star } from 'lucide-react';
 import { api } from '@/lib/api';
 import { MentorProfile } from '@/types';
+import { normalizeMenteeQuota } from '@/lib/mentor-profile-utils';
 
 export default function MentorProfilePage() {
   const [profile, setProfile] = useState<MentorProfile | null>(null);
@@ -23,7 +24,7 @@ export default function MentorProfilePage() {
         setProfile(p);
         setJobTitle(p.job_title);
         setYearsExp(String(p.years_experience));
-        setMaxMentees(p.max_active_mentees);
+        setMaxMentees(normalizeMenteeQuota(p.max_active_mentees));
         setAccepting(p.accepting_requests);
         setSummary(p.professional_summary || '');
       })
@@ -156,7 +157,10 @@ export default function MentorProfilePage() {
                     min="1"
                     max="10"
                     value={maxMentees}
-                    onChange={e => setMaxMentees(parseInt(e.target.value))}
+                    onChange={e => {
+                      const value = e.currentTarget.valueAsNumber;
+                      if (Number.isFinite(value)) setMaxMentees(normalizeMenteeQuota(value));
+                    }}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                   <p className="text-[11px] text-slate-400 mt-1">

@@ -330,7 +330,7 @@ The frontend unit tests cover login request construction, saved authentication s
 
 ### Run Bruno checks
 
-The pull-request smoke suite is intentionally limited to health and read-only catalogues. It uses the pinned Bruno CLI and preserves JSON, JUnit, and HTML reports as workflow artifacts. The ordered E2E-001 mentorship lifecycle runs against fresh MySQL/Redis/Neo4j services on main, nightly, and manual dispatch. Configure repository secret `QA_TEST_PASSWORD` and repository variables `QA_DEPARTMENT_ID` and `QA_COMPANY_ID` with IDs present in the freshly initialized test database. The E2E uses a unique run ID and distinct generated student and mentor emails each time.
+The pull-request smoke suite is intentionally limited to health and read-only catalogues. It uses the pinned Bruno CLI and preserves JSON, JUnit, and HTML reports as workflow artifacts. The ordered E2E-001 mentorship lifecycle runs against fresh MySQL/Redis/Neo4j services on main, nightly, and manual dispatch. The workflow generates and masks an ephemeral password for its isolated CI database; configure repository variables `QA_DEPARTMENT_ID` and `QA_COMPANY_ID` with IDs present in the freshly initialized test database. The E2E uses a unique run ID and distinct generated student and mentor emails each time.
 
 Do not execute the full 164-request collection indiscriminately: it includes mutation, concurrency, UI/manual, and destructive scenarios that require their own test data and isolation. P0/P1/P2 folder names alone do not establish that every case is CI-ready.
 

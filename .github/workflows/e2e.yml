@@ -110,7 +110,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/reports/e2e"
-          test -n "$QA_TEST_PASSWORD" || { echo "Set repository secret QA_TEST_PASSWORD for E2E registration."; exit 1; }
+          QA_TEST_PASSWORD="${QA_TEST_PASSWORD:-$(python -c 'import secrets; print("QaCI-" + secrets.token_urlsafe(32) + "9a")')}"
+          echo "::add-mask::$QA_TEST_PASSWORD"
           test -n "$QA_DEPARTMENT_ID" || { echo "Set repository variable QA_DEPARTMENT_ID to an existing test department."; exit 1; }
           test -n "$QA_COMPANY_ID" || { echo "Set repository variable QA_COMPANY_ID to an existing test company."; exit 1; }
           bru run "90 - End-to-End Scenario Workflows/E2E-001 - Complete Mentorship Lifecycle" \
