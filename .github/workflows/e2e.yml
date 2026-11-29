@@ -96,7 +96,7 @@ jobs:
           else:
               raise SystemExit(f"API dependencies did not become ready: {last}")
           PY
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install pinned Bruno CLI
