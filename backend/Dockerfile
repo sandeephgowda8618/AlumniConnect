@@ -43,7 +43,8 @@ RUN apt-get update \
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
-RUN find /usr/lib /usr/local/lib /opt/venv/lib -type d -name 'setuptools*' -prune -exec rm -rf {} +
+RUN find /usr/lib /usr/local/lib /opt/venv -iname '*setuptools*' -exec rm -rf {} + \
+    && python -c "import importlib.util; assert importlib.util.find_spec('setuptools') is None, 'setuptools remains in the runtime image'"
 
 USER app
 EXPOSE 8000
