@@ -31,6 +31,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
+    && apt-get purge -y --auto-remove python3-setuptools \
     && /usr/local/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
