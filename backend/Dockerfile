@@ -35,6 +35,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
+    && apt-get purge -y --auto-remove python3-setuptools \
     && python -m pip uninstall --yes setuptools \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
