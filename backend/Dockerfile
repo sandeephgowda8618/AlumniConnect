@@ -35,16 +35,14 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
-    && apt-get purge -y --auto-remove python3-setuptools \
-    && python -m pip uninstall --yes setuptools \
+    && /usr/local/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /app --no-create-home app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
-RUN find /usr/lib /usr/local/lib /opt/venv -iname '*setuptools*' -exec rm -rf {} + \
-    && python -c "import importlib.util; assert importlib.util.find_spec('setuptools') is None, 'setuptools remains in the runtime image'"
+RUN /usr/local/bin/python -c "from importlib.metadata import version; assert tuple(map(int, version('setuptools').split('.')[:3])) >= (78, 1, 1)"
 
 USER app
 EXPOSE 8000
