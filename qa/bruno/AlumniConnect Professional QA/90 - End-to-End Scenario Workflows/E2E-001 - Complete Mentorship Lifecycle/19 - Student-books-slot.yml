@@ -15,13 +15,19 @@ http:
     token: '{{studentToken}}'
   body:
     type: json
-    data: "{}"
+    data: "{\"availability_id\": 1, \"allocation_id\": 1, \"booking_type\": \"MENTORSHIP\", \"idempotency_key\": \"e2e-book-placeholder\"}"
 runtime:
   scripts:
   - type: before-request
-    code: const runId = bru.getVar('runId') || Date.now().toString(); if (!bru.getVar('runId')) bru.setVar('runId', runId);
-      req.setBody({ availability_id: Number(bru.getVar('availabilityId')), allocation_id: Number(bru.getVar('allocationId')),
-      booking_type: 'MENTORSHIP', idempotency_key: `e2e-book-${runId}` });
+    code: |
+      const runId = bru.getVar('runId') || Date.now().toString();
+      if (!bru.getVar('runId')) bru.setVar('runId', runId);
+      req.setBody({
+        availability_id: Number(bru.getVar('availabilityId')),
+        allocation_id: Number(bru.getVar('allocationId')),
+        booking_type: 'MENTORSHIP',
+        idempotency_key: `e2e-book-${runId}`
+      });
   - type: after-response
     code: "const payload = res.body;\nif (!payload || payload.booking_id === undefined || payload.booking_id ===\
       \ null) {\n  throw new Error(\"Missing required response field booking_id; dependent workflow must stop\"\

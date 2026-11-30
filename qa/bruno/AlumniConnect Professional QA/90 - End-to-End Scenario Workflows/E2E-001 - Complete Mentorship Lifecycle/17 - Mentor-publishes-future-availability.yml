@@ -15,14 +15,18 @@ http:
     token: '{{mentorToken}}'
   body:
     type: json
-    data: "{}"
+    data: "{\"starts_at\": \"2030-01-01T10:00:00Z\", \"ends_at\": \"2030-01-01T10:30:00Z\"}"
 runtime:
   scripts:
   - type: before-request
-    code: const start = new Date(Date.now() + 48*60*60*1000); start.setUTCMinutes(0,0,0); start.setUTCHours(start.getUTCHours()
-      + 1); const end = new Date(start.getTime()+30*60000); bru.setVar('slotStart',start.toISOString());
-      bru.setVar('slotEnd',end.toISOString()); req.setBody({ starts_at: start.toISOString(), ends_at: end.toISOString()
-      });
+    code: |
+      const start = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      start.setUTCMinutes(0, 0, 0);
+      start.setUTCHours(start.getUTCHours() + 1);
+      const end = new Date(start.getTime() + 30 * 60 * 1000);
+      bru.setVar('slotStart', start.toISOString());
+      bru.setVar('slotEnd', end.toISOString());
+      req.setBody({ starts_at: start.toISOString(), ends_at: end.toISOString() });
   - type: before-request
     code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
   - type: after-response
