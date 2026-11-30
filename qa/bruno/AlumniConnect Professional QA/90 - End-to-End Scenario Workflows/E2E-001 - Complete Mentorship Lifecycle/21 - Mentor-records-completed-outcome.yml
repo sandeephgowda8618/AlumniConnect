@@ -19,12 +19,19 @@ http:
     token: '{{mentorToken}}'
   body:
     type: json
-    data: "{\n  \"new_status\": \"COMPLETED\",\n  \"discussion_summary\": \"Bruno E2E completed\",\n  \"actual_start_at\"\
-      : \"{{slotStart}}\",\n  \"actual_end_at\": \"{{slotEnd}}\"\n}"
+    data: "{\"new_status\": \"COMPLETED\", \"discussion_summary\": \"Bruno E2E completed\", \"actual_start_at\": \"2030-01-01T10:00:00Z\", \"actual_end_at\": \"2030-01-01T10:30:00Z\"}"
 runtime:
   scripts:
   - type: before-request
-    code: if (!bru.getVar('runId')) bru.setVar('runId', Date.now().toString());
+    code: |
+      const start = bru.getVar('slotStart');
+      const end = bru.getVar('slotEnd');
+      req.setBody({
+        new_status: 'COMPLETED',
+        discussion_summary: 'Bruno E2E completed',
+        actual_start_at: start,
+        actual_end_at: end
+      });
   - type: tests
     code: "test(\"21 - Mentor records completed outcome - HTTP contract\", function () {\n  expect(res.status).to.equal(200);\n\
       \  expect(res.body).to.be.an('object');\n  expect(res.body).to.have.property(\"session_id\");\n  expect(res.body).to.have.property(\"\

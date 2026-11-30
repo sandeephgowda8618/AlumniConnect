@@ -24,24 +24,32 @@ COPY tests ./tests
 COPY pyproject.toml ./pyproject.toml
 CMD ["python", "-m", "pytest", "tests", "-v"]
 
-FROM python:3.12-slim AS runtime
+FROM python:3.12-slim AS runtime-base
 
-ENV PATH="/opt/venv/bin:$PATH" \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000
 WORKDIR /app
 
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
+    && apt-get purge -y --auto-remove python3-setuptools \
+    && /usr/local/bin/python -m pip install --no-cache-dir --upgrade 'setuptools>=78.1.1' \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /app --no-create-home app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
+RUN find /usr/lib /usr/local/lib /opt/venv -iname '*setuptools*' -exec rm -rf {} + \
+    && /usr/local/bin/python -c "import importlib.util; assert importlib.util.find_spec('setuptools') is None"
 
+FROM scratch AS runtime
+COPY --from=runtime-base / /
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000
+WORKDIR /app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=5 \
