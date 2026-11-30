@@ -38,7 +38,8 @@ RUN apt-get update \
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
-RUN /usr/local/bin/python -c "from importlib.metadata import version; assert tuple(map(int, version('setuptools').split('.')[:3])) >= (78, 1, 1)"
+RUN find /usr/lib /usr/local/lib /opt/venv -iname '*setuptools*' -exec rm -rf {} + \
+    && /usr/local/bin/python -c "import importlib.util; assert importlib.util.find_spec('setuptools') is None"
 
 FROM scratch AS runtime
 COPY --from=runtime-base / /
