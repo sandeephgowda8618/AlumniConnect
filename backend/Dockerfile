@@ -24,12 +24,8 @@ COPY tests ./tests
 COPY pyproject.toml ./pyproject.toml
 CMD ["python", "-m", "pytest", "tests", "-v"]
 
-FROM python:3.12-slim AS runtime
+FROM python:3.12-slim AS runtime-base
 
-ENV PATH="/opt/venv/bin:$PATH" \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000
 WORKDIR /app
 
 RUN apt-get update \
@@ -44,6 +40,14 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
 RUN /usr/local/bin/python -c "from importlib.metadata import version; assert tuple(map(int, version('setuptools').split('.')[:3])) >= (78, 1, 1)"
 
+FROM scratch AS runtime
+COPY --from=runtime-base / /
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8000
+WORKDIR /app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=5 \
