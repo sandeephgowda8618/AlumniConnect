@@ -23,7 +23,7 @@ def discover_mentors(
 ):
     """Executes the Neo4j graph traversal and multi-factor ranking recommendation pipeline."""
     service = RecommendationService(db)
-    filter_dict = filters.dict(exclude_none=True) if filters else {}
+    filter_dict = filters.model_dump(exclude_none=True) if filters else {}
     results = service.get_recommendations_for_student(
         student_user_id=current_user.user_id,
         filters=filter_dict,

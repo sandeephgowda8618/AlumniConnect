@@ -29,10 +29,10 @@ def get_current_user(
         )
 
     user_id_str: Optional[str] = payload.get("sub")
-    if not user_id_str:
+    if not user_id_str or not user_id_str.isascii() or not user_id_str.isdigit():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token subject missing",
+            detail="Invalid or expired authentication credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

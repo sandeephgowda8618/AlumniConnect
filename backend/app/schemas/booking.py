@@ -1,19 +1,19 @@
 """AlumniConnect Pydantic Schemas for Bookings"""
 
-from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel
+from app.core.clock import UtcDatetime
+from typing import Literal, Optional
+from pydantic import ConfigDict, BaseModel, Field
 
 
 class BookingCreate(BaseModel):
     availability_id: int
     allocation_id: int
-    booking_type: str = "MENTORSHIP"  # 'MENTORSHIP' or 'MOCK_INTERVIEW'
-    idempotency_key: str
+    booking_type: Literal["MENTORSHIP", "MOCK_INTERVIEW"] = "MENTORSHIP"
+    idempotency_key: str = Field(min_length=1, max_length=100)
 
 
 class BookingCancelRequest(BaseModel):
-    reason: Optional[str] = "Cancelled by user"
+    reason: Optional[str] = Field("Cancelled by user", max_length=1000)
 
 
 class BookingOut(BaseModel):
@@ -22,8 +22,8 @@ class BookingOut(BaseModel):
     availability_id: int
     booking_type: str
     booking_status: str
-    booked_at: datetime
-    cancelled_at: Optional[datetime] = None
+    booked_at: UtcDatetime
+    cancelled_at: Optional[UtcDatetime] = None
     cancellation_reason: Optional[str] = None
     idempotency_key: str
 
@@ -32,10 +32,9 @@ class BookingOut(BaseModel):
     student_name: Optional[str] = None
     mentor_user_id: Optional[int] = None
     mentor_name: Optional[str] = None
-    slot_starts_at: Optional[datetime] = None
-    slot_ends_at: Optional[datetime] = None
+    slot_starts_at: Optional[UtcDatetime] = None
+    slot_ends_at: Optional[UtcDatetime] = None
     session_id: Optional[int] = None
     session_status: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

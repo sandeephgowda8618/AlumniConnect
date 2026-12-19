@@ -1,8 +1,8 @@
 """AlumniConnect Pydantic Schemas for Multi-Factor Recommendations & Explanations"""
 
-from datetime import datetime
+from app.core.clock import UtcDatetime
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import ConfigDict, BaseModel
 
 
 class RecommendationFilter(BaseModel):
@@ -35,17 +35,15 @@ class RecommendedMentorOut(BaseModel):
     review_count: int = 0
     accepting_requests: bool = True
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RecommendationRunOut(BaseModel):
     run_id: Optional[int] = None
     student_user_id: int
     algorithm_version: str = "v1.0-graph-weighted"
-    executed_at: Optional[datetime] = None
+    executed_at: Optional[UtcDatetime] = None
     results: List[RecommendedMentorOut] = []
     from_cache: Optional[bool] = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

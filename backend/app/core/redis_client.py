@@ -3,10 +3,13 @@ Implements Redis Design Specification §3 key naming conventions (ac:{env}:v1:..
 and provides automatic in-memory fallback when Redis is offline or running sandboxed.
 """
 
-import time
 import json
 import logging
+import threading
+import time
 from typing import Any, Dict, Optional, List
+
+import redis
 
 from app.core.config import settings
 
@@ -50,18 +53,6 @@ class InMemoryCacheStore:
                 del self._expires[k]
         return count
 
-    def hset(self, name: str, mapping: Dict[str, Any]) -> int:
-        current = self.hgetall(name)
-        current.update({k: str(v) for k, v in mapping.items()})
-        self._data[name] = current
-        return len(mapping)
-
-    def hgetall(self, name: str) -> Dict[str, str]:
-        if self._is_expired(name) or name not in self._data:
-            return {}
-        val = self._data.get(name, {})
-        return val if isinstance(val, dict) else {}
-
     def exists(self, *keys: str) -> int:
         count = 0
         for k in keys:
@@ -84,18 +75,26 @@ class InMemoryCacheStore:
 
 
 class RedisManager:
-    """Manages Redis connection with graceful in-memory fallback."""
+    """Redis access that never breaks a request.
+
+    While Redis is down the application works from MySQL (Redis Design Specification 15.3).
+    The per-process store stands in only during local development: with several processes
+    it could not be invalidated, so elsewhere an outage is simply a cache miss.
+    """
+
+    RETRY_SECONDS = 10.0
 
     def __init__(self):
         self._client = None
         self._is_connected = False
+        self._next_attempt = 0.0
+        self._missed_invalidation = False
+        self._lock = threading.Lock()
         self._fallback_store = InMemoryCacheStore()
-        self._init_connection()
+        self._connect()
 
-    def _init_connection(self):
+    def _connect(self) -> bool:
         try:
-            import redis
-
             client = redis.Redis(
                 host=settings.REDIS_HOST,
                 port=settings.REDIS_PORT,
@@ -106,17 +105,54 @@ class RedisManager:
                 socket_connect_timeout=1.0,
             )
             client.ping()
-            self._client = client
-            self._is_connected = True
-            logger.info("Connected successfully to Redis server.")
-        except Exception as e:
-            logger.warning(f"Redis unavailable ({e}). Using resilient in-memory cache store.")
-            self._client = None
-            self._is_connected = False
+            if self._missed_invalidation:
+                # Entries could not be removed during the outage, so none can be trusted.
+                for key in client.scan_iter(f"{settings.REDIS_KEY_PREFIX}*", count=500):
+                    client.delete(key)
+                self._missed_invalidation = False
+        except redis.RedisError as error:
+            self._mark_down(error)
+            return False
+        self._client = client
+        self._is_connected = True
+        self._fallback_store.flushall()
+        logger.info("Connected to Redis")
+        return True
+
+    def _mark_down(self, error: Exception) -> None:
+        logger.warning("Redis unavailable (%s)", type(error).__name__)
+        self._is_connected = False
+        self._next_attempt = time.monotonic() + self.RETRY_SECONDS
+
+    def _ready(self) -> bool:
+        if self._is_connected:
+            return True
+        if time.monotonic() < self._next_attempt or not self._lock.acquire(blocking=False):
+            return False
+        try:
+            return self._connect()
+        finally:
+            self._lock.release()
 
     @property
     def is_live_redis(self) -> bool:
-        return self._is_connected and self._client is not None
+        return self._ready()
+
+    def ping(self) -> bool:
+        """Contact the server now instead of trusting the last known state."""
+        return self._call("ping", False, None) is True
+
+    def _call(self, command: str, default: Any, fallback: Optional[str], *args, **kwargs) -> Any:
+        if self._ready():
+            try:
+                return getattr(self._client, command)(*args, **kwargs)
+            except redis.RedisError as error:
+                self._mark_down(error)
+        if command == "delete":
+            self._missed_invalidation = True
+        if fallback and settings.is_local:
+            return getattr(self._fallback_store, fallback)(*args, **kwargs)
+        return default
 
     def build_key(
         self, feature: str, resource: str, identifier: Any, variant: Optional[str] = None
@@ -126,60 +162,59 @@ class RedisManager:
         return f"{base}:{variant}" if variant else base
 
     def get(self, key: str) -> Optional[str]:
-        if self.is_live_redis:
-            try:
-                return self._client.get(key)
-            except Exception:
-                pass
-        return self._fallback_store.get(key)
+        return self._call("get", None, "get", key)
 
     def set(self, key: str, value: str, ex: Optional[int] = None) -> bool:
-        if self.is_live_redis:
-            try:
-                return bool(self._client.set(key, value, ex=ex))
-            except Exception:
-                pass
-        return self._fallback_store.set(key, value, ex=ex)
+        return bool(self._call("set", False, "set", key, value, ex=ex))
 
     def delete(self, *keys: str) -> int:
-        if not keys:
-            return 0
-        if self.is_live_redis:
-            try:
-                return self._client.delete(*keys)
-            except Exception:
-                pass
-        return self._fallback_store.delete(*keys)
-
-    def hset(self, name: str, mapping: Dict[str, Any]) -> int:
-        if self.is_live_redis:
-            try:
-                return self._client.hset(name, mapping=mapping)
-            except Exception:
-                pass
-        return self._fallback_store.hset(name, mapping)
-
-    def hgetall(self, name: str) -> Dict[str, str]:
-        if self.is_live_redis:
-            try:
-                return self._client.hgetall(name)
-            except Exception:
-                pass
-        return self._fallback_store.hgetall(name)
+        return self._call("delete", 0, "delete", *keys) if keys else 0
 
     def keys(self, pattern: str) -> List[str]:
-        if self.is_live_redis:
+        if self._ready():
             try:
-                return self._client.keys(pattern)
-            except Exception:
-                pass
-        return self._fallback_store.keys(pattern)
+                # SCAN, because KEYS blocks the whole server while it runs.
+                return list(self._client.scan_iter(pattern, count=500))
+            except redis.RedisError as error:
+                self._mark_down(error)
+        self._missed_invalidation = True
+        return self._fallback_store.keys(pattern) if settings.is_local else []
 
     def delete_by_pattern(self, pattern: str) -> int:
-        matching = self.keys(pattern)
-        if matching:
-            return self.delete(*matching)
-        return 0
+        return self.delete(*self.keys(pattern))
+
+    def increment(self, key: str) -> None:
+        """Advance a version counter that never expires."""
+        if self._ready():
+            try:
+                self._client.incr(key)
+                return
+            except redis.RedisError as error:
+                self._mark_down(error)
+        self._missed_invalidation = True  # so reconnecting discards everything cached
+        self._fallback_store.set(key, str(int(self._fallback_store.get(key) or 0) + 1))
+
+    def count_in_window(self, key: str, seconds: int) -> int:
+        """Increment a counter that expires; counts in this process while Redis is down."""
+        if self._ready():
+            try:
+                count = int(self._client.incr(key))
+                if count == 1:
+                    self._client.expire(key, seconds)
+                return count
+            except redis.RedisError as error:
+                self._mark_down(error)
+        count = int(self._fallback_store.get(key) or 0) + 1
+        self._fallback_store.set(key, str(count), ex=seconds)
+        return count
+
+    def read_counter(self, key: str) -> int:
+        value = self._call("get", None, None, key)
+        return int(value or self._fallback_store.get(key) or 0)
+
+    def clear_counter(self, key: str) -> None:
+        self._call("delete", 0, None, key)
+        self._fallback_store.delete(key)
 
 
 redis_client = RedisManager()

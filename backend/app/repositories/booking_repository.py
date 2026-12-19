@@ -37,7 +37,8 @@ class BookingRepository:
             .filter(Booking.booking_id == booking_id)
         )
         if lock:
-            query = query.with_for_update()
+            # Only this table's row: the joined rows have their own place in the lock order.
+            query = query.with_for_update(of=Booking).populate_existing()
         return query.first()
 
     def get_by_idempotency_key(self, idempotency_key: str) -> Optional[Booking]:

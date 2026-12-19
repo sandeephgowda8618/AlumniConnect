@@ -1,0 +1,5930 @@
+{
+  "components": {
+    "schemas": {
+      "AccountStatusUpdate": {
+        "properties": {
+          "new_status": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "DEACTIVATED"
+            ],
+            "title": "New Status",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "new_status"
+        ],
+        "title": "AccountStatusUpdate",
+        "type": "object"
+      },
+      "AvailabilitySlotCreate": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "AvailabilitySlotCreate",
+        "type": "object"
+      },
+      "AvailabilitySlotOut": {
+        "properties": {
+          "availability_id": {
+            "title": "Availability Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "slot_status": {
+            "title": "Slot Status",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "availability_id",
+          "mentor_user_id",
+          "starts_at",
+          "ends_at",
+          "slot_status",
+          "created_at"
+        ],
+        "title": "AvailabilitySlotOut",
+        "type": "object"
+      },
+      "BookingCancelRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Cancelled by user",
+            "title": "Reason"
+          }
+        },
+        "title": "BookingCancelRequest",
+        "type": "object"
+      },
+      "BookingCreate": {
+        "properties": {
+          "allocation_id": {
+            "title": "Allocation Id",
+            "type": "integer"
+          },
+          "availability_id": {
+            "title": "Availability Id",
+            "type": "integer"
+          },
+          "booking_type": {
+            "default": "MENTORSHIP",
+            "enum": [
+              "MENTORSHIP",
+              "MOCK_INTERVIEW"
+            ],
+            "title": "Booking Type",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "availability_id",
+          "allocation_id",
+          "idempotency_key"
+        ],
+        "title": "BookingCreate",
+        "type": "object"
+      },
+      "BookingOut": {
+        "properties": {
+          "allocation_id": {
+            "title": "Allocation Id",
+            "type": "integer"
+          },
+          "availability_id": {
+            "title": "Availability Id",
+            "type": "integer"
+          },
+          "booked_at": {
+            "format": "date-time",
+            "title": "Booked At",
+            "type": "string"
+          },
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "booking_status": {
+            "title": "Booking Status",
+            "type": "string"
+          },
+          "booking_type": {
+            "title": "Booking Type",
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "idempotency_key": {
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "mentor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor Name"
+          },
+          "mentor_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor User Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "session_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Status"
+          },
+          "slot_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Ends At"
+          },
+          "slot_starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Starts At"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "student_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student User Id"
+          }
+        },
+        "required": [
+          "booking_id",
+          "allocation_id",
+          "availability_id",
+          "booking_type",
+          "booking_status",
+          "booked_at",
+          "idempotency_key"
+        ],
+        "title": "BookingOut",
+        "type": "object"
+      },
+      "CompanyOut": {
+        "properties": {
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "company_id",
+          "company_name"
+        ],
+        "title": "CompanyOut",
+        "type": "object"
+      },
+      "DepartmentOut": {
+        "properties": {
+          "department_code": {
+            "title": "Department Code",
+            "type": "string"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer"
+          },
+          "department_name": {
+            "title": "Department Name",
+            "type": "string"
+          },
+          "institution_name": {
+            "title": "Institution Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "department_id",
+          "department_code",
+          "department_name",
+          "institution_name"
+        ],
+        "title": "DepartmentOut",
+        "type": "object"
+      },
+      "DomainCreate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Domain Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain_name"
+        ],
+        "title": "DomainCreate",
+        "type": "object"
+      },
+      "FunnelReportOut": {
+        "properties": {
+          "accepted_requests": {
+            "title": "Accepted Requests",
+            "type": "integer"
+          },
+          "completed_sessions": {
+            "title": "Completed Sessions",
+            "type": "integer"
+          },
+          "confirmed_bookings": {
+            "title": "Confirmed Bookings",
+            "type": "integer"
+          },
+          "reviewed_sessions": {
+            "title": "Reviewed Sessions",
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "total_requests": {
+            "title": "Total Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_requests",
+          "accepted_requests",
+          "confirmed_bookings",
+          "completed_sessions",
+          "reviewed_sessions",
+          "steps"
+        ],
+        "title": "FunnelReportOut",
+        "type": "object"
+      },
+      "FunnelStepOut": {
+        "properties": {
+          "conversion_rate_percent": {
+            "title": "Conversion Rate Percent",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "step_name": {
+            "title": "Step Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_name",
+          "count",
+          "conversion_rate_percent"
+        ],
+        "title": "FunnelStepOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "MentorAllocationOut": {
+        "properties": {
+          "allocated_at": {
+            "format": "date-time",
+            "title": "Allocated At",
+            "type": "string"
+          },
+          "allocation_id": {
+            "title": "Allocation Id",
+            "type": "integer"
+          },
+          "allocation_status": {
+            "title": "Allocation Status",
+            "type": "string"
+          },
+          "domain_name": {
+            "title": "Domain Name",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "mentor_name": {
+            "title": "Mentor Name",
+            "type": "string"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          },
+          "student_user_id": {
+            "title": "Student User Id",
+            "type": "integer"
+          },
+          "termination_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termination Reason"
+          }
+        },
+        "required": [
+          "allocation_id",
+          "request_id",
+          "student_user_id",
+          "student_name",
+          "mentor_user_id",
+          "mentor_name",
+          "domain_name",
+          "allocation_status",
+          "allocated_at"
+        ],
+        "title": "MentorAllocationOut",
+        "type": "object"
+      },
+      "MentorCapacityReportItem": {
+        "properties": {
+          "current_active_mentees": {
+            "title": "Current Active Mentees",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "is_at_capacity": {
+            "title": "Is At Capacity",
+            "type": "boolean"
+          },
+          "max_active_mentees": {
+            "title": "Max Active Mentees",
+            "type": "integer"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "utilization_percent": {
+            "title": "Utilization Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mentor_user_id",
+          "full_name",
+          "max_active_mentees",
+          "current_active_mentees",
+          "utilization_percent",
+          "is_at_capacity"
+        ],
+        "title": "MentorCapacityReportItem",
+        "type": "object"
+      },
+      "MentorDomainAdd": {
+        "properties": {
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "expertise_level": {
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT"
+            ],
+            "title": "Expertise Level",
+            "type": "string"
+          },
+          "is_primary": {
+            "default": false,
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0.0,
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "domain_id",
+          "expertise_level"
+        ],
+        "title": "MentorDomainAdd",
+        "type": "object"
+      },
+      "MentorDomainExpertiseItem": {
+        "properties": {
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "domain_name": {
+            "title": "Domain Name",
+            "type": "string"
+          },
+          "expertise_level": {
+            "title": "Expertise Level",
+            "type": "string"
+          },
+          "is_primary": {
+            "default": false,
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "domain_id",
+          "domain_name",
+          "expertise_level"
+        ],
+        "title": "MentorDomainExpertiseItem",
+        "type": "object"
+      },
+      "MentorProfileOut": {
+        "properties": {
+          "accepting_requests": {
+            "title": "Accepting Requests",
+            "type": "boolean"
+          },
+          "active_mentees_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Active Mentees Count"
+          },
+          "average_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rating"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "domain_expertises": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MentorDomainExpertiseItem"
+            },
+            "title": "Domain Expertises",
+            "type": "array"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "max_active_mentees": {
+            "title": "Max Active Mentees",
+            "type": "integer"
+          },
+          "professional_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Summary"
+          },
+          "review_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Review Count"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MentorSkillItem"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "years_experience": {
+            "title": "Years Experience",
+            "type": "number"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "job_title",
+          "years_experience",
+          "max_active_mentees",
+          "accepting_requests",
+          "department_id"
+        ],
+        "title": "MentorProfileOut",
+        "type": "object"
+      },
+      "MentorProfileUpdate": {
+        "properties": {
+          "accepting_requests": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepting Requests"
+          },
+          "current_company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Company Id"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "max_active_mentees": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Active Mentees"
+          },
+          "professional_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Summary"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
+          }
+        },
+        "title": "MentorProfileUpdate",
+        "type": "object"
+      },
+      "MentorRatingReportItem": {
+        "properties": {
+          "average_rating": {
+            "title": "Average Rating",
+            "type": "number"
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "rating_label": {
+            "title": "Rating Label",
+            "type": "string"
+          },
+          "review_count": {
+            "title": "Review Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mentor_user_id",
+          "full_name",
+          "job_title",
+          "review_count",
+          "average_rating",
+          "rating_label"
+        ],
+        "title": "MentorRatingReportItem",
+        "type": "object"
+      },
+      "MentorReviewCreate": {
+        "properties": {
+          "rating": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating",
+            "type": "integer"
+          },
+          "review_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Text"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "rating"
+        ],
+        "title": "MentorReviewCreate",
+        "type": "object"
+      },
+      "MentorReviewOut": {
+        "properties": {
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "rating_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Label"
+          },
+          "review_id": {
+            "title": "Review Id",
+            "type": "integer"
+          },
+          "review_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Text"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "review_id",
+          "session_id",
+          "rating",
+          "submitted_at"
+        ],
+        "title": "MentorReviewOut",
+        "type": "object"
+      },
+      "MentorSkillAdd": {
+        "properties": {
+          "proficiency_level": {
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT"
+            ],
+            "title": "Proficiency Level",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0.0,
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "skill_id",
+          "proficiency_level"
+        ],
+        "title": "MentorSkillAdd",
+        "type": "object"
+      },
+      "MentorSkillItem": {
+        "properties": {
+          "proficiency_level": {
+            "title": "Proficiency Level",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "proficiency_level"
+        ],
+        "title": "MentorSkillItem",
+        "type": "object"
+      },
+      "MentorshipDomainOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "domain_name": {
+            "title": "Domain Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain_id",
+          "domain_name"
+        ],
+        "title": "MentorshipDomainOut",
+        "type": "object"
+      },
+      "MentorshipRequestCreate": {
+        "properties": {
+          "career_goal_snapshot": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal Snapshot"
+          },
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "request_message": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Request Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mentor_user_id",
+          "domain_id",
+          "request_message"
+        ],
+        "title": "MentorshipRequestCreate",
+        "type": "object"
+      },
+      "MentorshipRequestDecision": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "ACCEPT",
+              "REJECT"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "response_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "MentorshipRequestDecision",
+        "type": "object"
+      },
+      "MentorshipRequestOut": {
+        "properties": {
+          "allocation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocation Id"
+          },
+          "career_goal_snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal Snapshot"
+          },
+          "decision_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision At"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "domain_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Name"
+          },
+          "mentor_job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor Job Title"
+          },
+          "mentor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor Name"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "request_message": {
+            "title": "Request Message",
+            "type": "string"
+          },
+          "request_status": {
+            "title": "Request Status",
+            "type": "string"
+          },
+          "response_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Note"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "student_programme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Programme"
+          },
+          "student_user_id": {
+            "title": "Student User Id",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "student_user_id",
+          "mentor_user_id",
+          "domain_id",
+          "request_message",
+          "request_status",
+          "submitted_at"
+        ],
+        "title": "MentorshipRequestOut",
+        "type": "object"
+      },
+      "NotificationOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "is_read": {
+            "default": false,
+            "title": "Is Read",
+            "type": "boolean"
+          },
+          "notification_id": {
+            "title": "Notification Id",
+            "type": "integer"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "recipient_user_id": {
+            "title": "Recipient User Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notification_id",
+          "recipient_user_id",
+          "title",
+          "body",
+          "created_at"
+        ],
+        "title": "NotificationOut",
+        "type": "object"
+      },
+      "PlatformOverviewStats": {
+        "properties": {
+          "active_allocations": {
+            "title": "Active Allocations",
+            "type": "integer"
+          },
+          "average_platform_rating": {
+            "title": "Average Platform Rating",
+            "type": "number"
+          },
+          "completed_sessions": {
+            "title": "Completed Sessions",
+            "type": "integer"
+          },
+          "total_mentors": {
+            "title": "Total Mentors",
+            "type": "integer"
+          },
+          "total_requests": {
+            "title": "Total Requests",
+            "type": "integer"
+          },
+          "total_students": {
+            "title": "Total Students",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_students",
+          "total_mentors",
+          "total_requests",
+          "active_allocations",
+          "completed_sessions",
+          "average_platform_rating"
+        ],
+        "title": "PlatformOverviewStats",
+        "type": "object"
+      },
+      "RecommendationFilter": {
+        "properties": {
+          "company_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Ids"
+          },
+          "domain_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Ids"
+          },
+          "min_years_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Years Experience"
+          },
+          "skill_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Ids"
+          }
+        },
+        "title": "RecommendationFilter",
+        "type": "object"
+      },
+      "RecommendationRunOut": {
+        "properties": {
+          "algorithm_version": {
+            "default": "v1.0-graph-weighted",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "executed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "from_cache": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "From Cache"
+          },
+          "results": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RecommendedMentorOut"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "student_user_id": {
+            "title": "Student User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_user_id"
+        ],
+        "title": "RecommendationRunOut",
+        "type": "object"
+      },
+      "RecommendedMentorOut": {
+        "properties": {
+          "accepting_requests": {
+            "default": true,
+            "title": "Accepting Requests",
+            "type": "boolean"
+          },
+          "average_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rating"
+          },
+          "career_score": {
+            "title": "Career Score",
+            "type": "number"
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "domain_score": {
+            "title": "Domain Score",
+            "type": "number"
+          },
+          "eligibility_status": {
+            "default": "ELIGIBLE",
+            "title": "Eligibility Status",
+            "type": "string"
+          },
+          "experience_score": {
+            "title": "Experience Score",
+            "type": "number"
+          },
+          "explanation_text": {
+            "title": "Explanation Text",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "matched_domains": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Domains",
+            "type": "array"
+          },
+          "matched_skills": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Skills",
+            "type": "array"
+          },
+          "mentor_user_id": {
+            "title": "Mentor User Id",
+            "type": "integer"
+          },
+          "overall_score": {
+            "title": "Overall Score",
+            "type": "number"
+          },
+          "quality_score": {
+            "title": "Quality Score",
+            "type": "number"
+          },
+          "rank_position": {
+            "title": "Rank Position",
+            "type": "integer"
+          },
+          "review_count": {
+            "default": 0,
+            "title": "Review Count",
+            "type": "integer"
+          },
+          "shared_alumni": {
+            "default": false,
+            "title": "Shared Alumni",
+            "type": "boolean"
+          },
+          "skill_score": {
+            "title": "Skill Score",
+            "type": "number"
+          },
+          "years_experience": {
+            "title": "Years Experience",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mentor_user_id",
+          "full_name",
+          "job_title",
+          "years_experience",
+          "rank_position",
+          "overall_score",
+          "skill_score",
+          "domain_score",
+          "experience_score",
+          "career_score",
+          "quality_score",
+          "explanation_text"
+        ],
+        "title": "RecommendedMentorOut",
+        "type": "object"
+      },
+      "RegisterMentorRequest": {
+        "properties": {
+          "alumni_department_id": {
+            "title": "Alumni Department Id",
+            "type": "integer"
+          },
+          "current_company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Company Id"
+          },
+          "display_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "job_title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Job Title",
+            "type": "string"
+          },
+          "max_active_mentees": {
+            "default": 2,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Max Active Mentees",
+            "type": "integer"
+          },
+          "password": {
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          },
+          "professional_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Summary"
+          },
+          "years_experience": {
+            "maximum": 80.0,
+            "minimum": 0.0,
+            "title": "Years Experience",
+            "type": "number"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "display_name",
+          "alumni_department_id",
+          "job_title",
+          "years_experience"
+        ],
+        "title": "RegisterMentorRequest",
+        "type": "object"
+      },
+      "RegisterStudentRequest": {
+        "properties": {
+          "batch_year": {
+            "maximum": 2100.0,
+            "minimum": 1950.0,
+            "title": "Batch Year",
+            "type": "integer"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "career_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer"
+          },
+          "display_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "expected_graduation_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Graduation Year"
+          },
+          "password": {
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          },
+          "programme": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Programme",
+            "type": "string"
+          },
+          "student_number": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Student Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "display_name",
+          "student_number",
+          "department_id",
+          "programme",
+          "batch_year"
+        ],
+        "title": "RegisterStudentRequest",
+        "type": "object"
+      },
+      "SessionFeedbackCreate": {
+        "properties": {
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "communication_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Communication Rating"
+          },
+          "helpfulness_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helpfulness Rating"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "technical_preparation_rating": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technical Preparation Rating"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "SessionFeedbackCreate",
+        "type": "object"
+      },
+      "SessionFeedbackOut": {
+        "properties": {
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "communication_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Communication Rating"
+          },
+          "feedback_id": {
+            "title": "Feedback Id",
+            "type": "integer"
+          },
+          "helpfulness_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helpfulness Rating"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By Name"
+          },
+          "submitted_by_user_id": {
+            "title": "Submitted By User Id",
+            "type": "integer"
+          },
+          "technical_preparation_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technical Preparation Rating"
+          }
+        },
+        "required": [
+          "feedback_id",
+          "session_id",
+          "submitted_by_user_id",
+          "submitted_at"
+        ],
+        "title": "SessionFeedbackOut",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "actual_end_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual End At"
+          },
+          "actual_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start At"
+          },
+          "booking_id": {
+            "title": "Booking Id",
+            "type": "integer"
+          },
+          "discussion_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discussion Summary"
+          },
+          "has_feedback": {
+            "default": false,
+            "title": "Has Feedback",
+            "type": "boolean"
+          },
+          "has_review": {
+            "default": false,
+            "title": "Has Review",
+            "type": "boolean"
+          },
+          "improvement_areas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvement Areas"
+          },
+          "mentor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor Name"
+          },
+          "mentor_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mentor User Id"
+          },
+          "next_steps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Steps"
+          },
+          "performance_observations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance Observations"
+          },
+          "preparation_recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparation Recommendation"
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          },
+          "session_status": {
+            "title": "Session Status",
+            "type": "string"
+          },
+          "skill_assessments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SessionSkillAssessmentOut"
+            },
+            "title": "Skill Assessments",
+            "type": "array"
+          },
+          "slot_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Ends At"
+          },
+          "slot_starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Starts At"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
+          "student_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student User Id"
+          }
+        },
+        "required": [
+          "session_id",
+          "booking_id",
+          "session_status"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionOutcomeRecordRequest": {
+        "properties": {
+          "actual_end_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual End At"
+          },
+          "actual_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start At"
+          },
+          "discussion_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discussion Summary"
+          },
+          "improvement_areas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvement Areas"
+          },
+          "new_status": {
+            "enum": [
+              "COMPLETED",
+              "CANCELLED",
+              "NO_SHOW"
+            ],
+            "title": "New Status",
+            "type": "string"
+          },
+          "next_steps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Steps"
+          },
+          "performance_observations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance Observations"
+          },
+          "preparation_recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparation Recommendation"
+          },
+          "skill_assessments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SkillAssessmentItem"
+            },
+            "title": "Skill Assessments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "new_status"
+        ],
+        "title": "SessionOutcomeRecordRequest",
+        "type": "object"
+      },
+      "SessionSkillAssessmentOut": {
+        "properties": {
+          "assessment_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Notes"
+          },
+          "assessment_result": {
+            "title": "Assessment Result",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "assessment_result"
+        ],
+        "title": "SessionSkillAssessmentOut",
+        "type": "object"
+      },
+      "SkillAssessmentItem": {
+        "properties": {
+          "assessment_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Notes"
+          },
+          "assessment_result": {
+            "enum": [
+              "PROFICIENT",
+              "DEVELOPING",
+              "NEEDS_IMPROVEMENT",
+              "NOT_EVALUATED"
+            ],
+            "title": "Assessment Result",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_id",
+          "assessment_result"
+        ],
+        "title": "SkillAssessmentItem",
+        "type": "object"
+      },
+      "SkillCreate": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "skill_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Skill Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_name"
+        ],
+        "title": "SkillCreate",
+        "type": "object"
+      },
+      "SkillDemandSupplyItem": {
+        "properties": {
+          "mentor_supply_count": {
+            "title": "Mentor Supply Count",
+            "type": "integer"
+          },
+          "ratio": {
+            "title": "Ratio",
+            "type": "number"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          },
+          "student_demand_count": {
+            "title": "Student Demand Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "student_demand_count",
+          "mentor_supply_count",
+          "ratio"
+        ],
+        "title": "SkillDemandSupplyItem",
+        "type": "object"
+      },
+      "SkillOut": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name"
+        ],
+        "title": "SkillOut",
+        "type": "object"
+      },
+      "StudentDomainAdd": {
+        "properties": {
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "interest_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Notes"
+          },
+          "priority_order": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Priority Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain_id",
+          "priority_order"
+        ],
+        "title": "StudentDomainAdd",
+        "type": "object"
+      },
+      "StudentDomainInput": {
+        "properties": {
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "interest_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Notes"
+          },
+          "priority_order": {
+            "default": 1,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Priority Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain_id"
+        ],
+        "title": "StudentDomainInput",
+        "type": "object"
+      },
+      "StudentDomainInterestItem": {
+        "properties": {
+          "domain_id": {
+            "title": "Domain Id",
+            "type": "integer"
+          },
+          "domain_name": {
+            "title": "Domain Name",
+            "type": "string"
+          },
+          "interest_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest Notes"
+          },
+          "priority_order": {
+            "title": "Priority Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain_id",
+          "domain_name",
+          "priority_order"
+        ],
+        "title": "StudentDomainInterestItem",
+        "type": "object"
+      },
+      "StudentProfileOut": {
+        "properties": {
+          "batch_year": {
+            "title": "Batch Year",
+            "type": "integer"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "career_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal"
+          },
+          "department_id": {
+            "title": "Department Id",
+            "type": "integer"
+          },
+          "department_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Name"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "domain_interests": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StudentDomainInterestItem"
+            },
+            "title": "Domain Interests",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expected_graduation_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Graduation Year"
+          },
+          "programme": {
+            "title": "Programme",
+            "type": "string"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StudentSkillItem"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "student_number": {
+            "title": "Student Number",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "email",
+          "student_number",
+          "department_id",
+          "programme",
+          "batch_year"
+        ],
+        "title": "StudentProfileOut",
+        "type": "object"
+      },
+      "StudentProfileUpdate": {
+        "properties": {
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "career_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal"
+          },
+          "expected_graduation_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Graduation Year"
+          },
+          "programme": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programme"
+          }
+        },
+        "title": "StudentProfileUpdate",
+        "type": "object"
+      },
+      "StudentSkillAdd": {
+        "properties": {
+          "proficiency_level": {
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT"
+            ],
+            "title": "Proficiency Level",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0.0,
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "skill_id",
+          "proficiency_level"
+        ],
+        "title": "StudentSkillAdd",
+        "type": "object"
+      },
+      "StudentSkillInput": {
+        "properties": {
+          "proficiency_level": {
+            "default": "INTERMEDIATE",
+            "enum": [
+              "BEGINNER",
+              "INTERMEDIATE",
+              "ADVANCED",
+              "EXPERT"
+            ],
+            "title": "Proficiency Level",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "maximum": 80.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0.0,
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "skill_id"
+        ],
+        "title": "StudentSkillInput",
+        "type": "object"
+      },
+      "StudentSkillItem": {
+        "properties": {
+          "proficiency_level": {
+            "title": "Proficiency Level",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          },
+          "years_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Experience"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "proficiency_level"
+        ],
+        "title": "StudentSkillItem",
+        "type": "object"
+      },
+      "StudentSkillsAndDomainsSync": {
+        "properties": {
+          "domains": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StudentDomainInput"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StudentSkillInput"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "title": "StudentSkillsAndDomainsSync",
+        "type": "object"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "access_token",
+          "user_id",
+          "role",
+          "display_name",
+          "email"
+        ],
+        "title": "TokenResponse",
+        "type": "object"
+      },
+      "UserOut": {
+        "properties": {
+          "account_status": {
+            "title": "Account Status",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "role_code": {
+            "title": "Role Code",
+            "type": "string"
+          },
+          "role_id": {
+            "title": "Role Id",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "role_id",
+          "role_code",
+          "email",
+          "display_name",
+          "account_status"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "/api/v1/auth/login"
+          }
+        },
+        "type": "oauth2"
+      }
+    }
+  },
+  "info": {
+    "description": "Alumni-Student Mentorship and Mock Interview Platform (DBMS Mini Project)",
+    "title": "AlumniConnect",
+    "version": "contract"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root",
+        "tags": [
+          "Root"
+        ]
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "description": "Admin views system audit logs for critical transactions.",
+        "operationId": "view_audit_log_api_v1_admin_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "View Audit Log",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "description": "Admin views system audit logs for critical transactions.",
+        "operationId": "view_audit_log_api_v1_admin_audit_logs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "View Audit Log",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogues/domains": {
+      "post": {
+        "description": "Admin adds a new mentorship domain to the catalogue.",
+        "operationId": "add_domain_catalogue_api_v1_admin_catalogues_domains_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Domain Catalogue",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/catalogues/skills": {
+      "post": {
+        "description": "Admin adds a new technical skill to the canonical catalogue.",
+        "operationId": "add_skill_catalogue_api_v1_admin_catalogues_skills_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Skill Catalogue",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/outbox": {
+      "get": {
+        "description": "Delivery queue depth, age and failures, for monitoring.",
+        "operationId": "view_outbox_api_v1_admin_outbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "View Outbox",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/outbox/retry-failed": {
+      "post": {
+        "description": "Queue permanently failed events again, after the cause has been fixed.",
+        "operationId": "retry_failed_outbox_events_api_v1_admin_outbox_retry_failed_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Retry Failed Outbox Events",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "description": "Admin views all platform users with filtering.",
+        "operationId": "list_users_api_v1_admin_users_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status_filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Users",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}/status": {
+      "post": {
+        "description": "Admin updates user account status (ACTIVE, SUSPENDED, DEACTIVATED).",
+        "operationId": "update_user_status_api_v1_admin_users__user_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountStatusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update User Status",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/api/v1/allocations/mentor": {
+      "get": {
+        "description": "Lists all active and historical student allocations for the mentor.",
+        "operationId": "list_mentor_allocations_api_v1_allocations_mentor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorAllocationOut"
+                  },
+                  "title": "Response List Mentor Allocations Api V1 Allocations Mentor Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Mentor Allocations",
+        "tags": [
+          "Mentor Allocations"
+        ]
+      }
+    },
+    "/api/v1/allocations/student": {
+      "get": {
+        "description": "Lists all active and historical mentor allocations for the student.",
+        "operationId": "list_student_allocations_api_v1_allocations_student_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorAllocationOut"
+                  },
+                  "title": "Response List Student Allocations Api V1 Allocations Student Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Student Allocations",
+        "tags": [
+          "Mentor Allocations"
+        ]
+      }
+    },
+    "/api/v1/analytics/cancellation-rates": {
+      "get": {
+        "description": "Booking cancellation and no-show rates (Q26).",
+        "operationId": "get_cancellation_and_noshow_rates_api_v1_analytics_cancellation_rates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Cancellation And Noshow Rates",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/capacity-utilization": {
+      "get": {
+        "description": "Mentor capacity utilization and saturation analysis (Q27).",
+        "operationId": "get_mentor_capacity_report_api_v1_analytics_capacity_utilization_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorCapacityReportItem"
+                  },
+                  "title": "Response Get Mentor Capacity Report Api V1 Analytics Capacity Utilization Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Mentor Capacity Report",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/demand-supply": {
+      "get": {
+        "description": "Skill demand versus mentor supply analysis (Q28).",
+        "operationId": "get_skill_demand_vs_supply_api_v1_analytics_demand_supply_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkillDemandSupplyItem"
+                  },
+                  "title": "Response Get Skill Demand Vs Supply Api V1 Analytics Demand Supply Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Skill Demand Vs Supply",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/domain-requests": {
+      "get": {
+        "description": "Request distribution by department and domain (Q21).",
+        "operationId": "get_domain_requests_api_v1_analytics_domain_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Domain Requests",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/funnel": {
+      "get": {
+        "description": "Request-to-Allocation-to-Session conversion funnel using SQL CTEs (Q29).",
+        "operationId": "get_conversion_funnel_api_v1_analytics_funnel_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunnelReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Conversion Funnel",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/mentor-ratings": {
+      "get": {
+        "description": "Mentors with highest average review rating (Q22).",
+        "operationId": "get_top_rated_mentors_api_v1_analytics_mentor_ratings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "min_reviews",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 0,
+              "title": "Min Reviews",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorRatingReportItem"
+                  },
+                  "title": "Response Get Top Rated Mentors Api V1 Analytics Mentor Ratings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Top Rated Mentors",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/overview": {
+      "get": {
+        "description": "Provides high-level platform health and engagement metrics.",
+        "operationId": "get_overview_statistics_api_v1_analytics_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOverviewStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Overview Statistics",
+        "tags": [
+          "DBMS Query Catalogue & Analytics"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "Authenticates user credentials and issues a signed JWT access token.",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "Authentication & Identity"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "description": "Returns the authenticated user's account identity and assigned role.",
+        "operationId": "get_current_actor_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Current Actor",
+        "tags": [
+          "Authentication & Identity"
+        ]
+      }
+    },
+    "/api/v1/auth/register/mentor": {
+      "post": {
+        "description": "Registers a new alumni mentor account with associated mentor profile.",
+        "operationId": "register_mentor_api_v1_auth_register_mentor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterMentorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Mentor",
+        "tags": [
+          "Authentication & Identity"
+        ]
+      }
+    },
+    "/api/v1/auth/register/student": {
+      "post": {
+        "description": "Registers a new student mentee account with associated student profile.",
+        "operationId": "register_student_api_v1_auth_register_student_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterStudentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Student",
+        "tags": [
+          "Authentication & Identity"
+        ]
+      }
+    },
+    "/api/v1/availability/": {
+      "post": {
+        "description": "Mentor publishes a new availability time slot for bookings.",
+        "operationId": "publish_slot_api_v1_availability__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilitySlotCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilitySlotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Publish Slot",
+        "tags": [
+          "Availability"
+        ]
+      }
+    },
+    "/api/v1/availability/mentor": {
+      "get": {
+        "description": "Mentor views their own published availability calendar.",
+        "operationId": "list_own_slots_api_v1_availability_mentor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvailabilitySlotOut"
+                  },
+                  "title": "Response List Own Slots Api V1 Availability Mentor Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Own Slots",
+        "tags": [
+          "Availability"
+        ]
+      }
+    },
+    "/api/v1/availability/mentor/{mentor_id}/open": {
+      "get": {
+        "description": "Discovers available OPEN time slots for a specific mentor.",
+        "operationId": "list_open_slots_for_mentor_api_v1_availability_mentor__mentor_id__open_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mentor_id",
+            "required": true,
+            "schema": {
+              "title": "Mentor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AvailabilitySlotOut"
+                  },
+                  "title": "Response List Open Slots For Mentor Api V1 Availability Mentor  Mentor Id  Open Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Open Slots For Mentor",
+        "tags": [
+          "Availability"
+        ]
+      }
+    },
+    "/api/v1/availability/{availability_id}": {
+      "delete": {
+        "description": "Mentor withdraws an unbooked OPEN availability slot.",
+        "operationId": "withdraw_slot_api_v1_availability__availability_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "availability_id",
+            "required": true,
+            "schema": {
+              "title": "Availability Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Withdraw Slot",
+        "tags": [
+          "Availability"
+        ]
+      }
+    },
+    "/api/v1/bookings/": {
+      "post": {
+        "description": "Student creates an atomic booking against an active allocation and open slot (SP02).",
+        "operationId": "create_booking_api_v1_bookings__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Booking",
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/mentor": {
+      "get": {
+        "description": "Mentor views their appointment calendar (Q20).",
+        "operationId": "list_mentor_bookings_api_v1_bookings_mentor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response List Mentor Bookings Api V1 Bookings Mentor Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Mentor Bookings",
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/student": {
+      "get": {
+        "description": "Student views all their upcoming and past bookings.",
+        "operationId": "list_student_bookings_api_v1_bookings_student_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BookingOut"
+                  },
+                  "title": "Response List Student Bookings Api V1 Bookings Student Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Student Bookings",
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{booking_id}/cancel": {
+      "post": {
+        "description": "Participant cancels an upcoming booking with cutoff validation (SP03).",
+        "operationId": "cancel_booking_api_v1_bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Cancel Booking",
+        "tags": [
+          "Bookings"
+        ]
+      }
+    },
+    "/api/v1/catalogues/companies": {
+      "get": {
+        "description": "Retrieves companies list.",
+        "operationId": "get_companies_catalogue_api_v1_catalogues_companies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOut"
+                  },
+                  "title": "Response Get Companies Catalogue Api V1 Catalogues Companies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Companies Catalogue",
+        "tags": [
+          "Catalogues"
+        ]
+      }
+    },
+    "/api/v1/catalogues/departments": {
+      "get": {
+        "description": "Retrieves academic departments.",
+        "operationId": "get_departments_catalogue_api_v1_catalogues_departments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartmentOut"
+                  },
+                  "title": "Response Get Departments Catalogue Api V1 Catalogues Departments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Departments Catalogue",
+        "tags": [
+          "Catalogues"
+        ]
+      }
+    },
+    "/api/v1/catalogues/domains": {
+      "get": {
+        "description": "Retrieves standard mentorship domains catalogue with Redis caching.",
+        "operationId": "get_domains_catalogue_api_v1_catalogues_domains_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorshipDomainOut"
+                  },
+                  "title": "Response Get Domains Catalogue Api V1 Catalogues Domains Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Domains Catalogue",
+        "tags": [
+          "Catalogues"
+        ]
+      }
+    },
+    "/api/v1/catalogues/skills": {
+      "get": {
+        "description": "Retrieves standard skills catalogue with Redis caching.",
+        "operationId": "get_skills_catalogue_api_v1_catalogues_skills_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkillOut"
+                  },
+                  "title": "Response Get Skills Catalogue Api V1 Catalogues Skills Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Skills Catalogue",
+        "tags": [
+          "Catalogues"
+        ]
+      }
+    },
+    "/api/v1/mentors/directory": {
+      "get": {
+        "description": "Public mentor directory (Q02 / V01). Excludes private emails, passwords, and sensitive identifiers.",
+        "operationId": "list_public_mentor_directory_api_v1_mentors_directory_get",
+        "parameters": [
+          {
+            "description": "Filter by mentorship domain ID",
+            "in": "query",
+            "name": "domain_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by mentorship domain ID",
+              "title": "Domain Id"
+            }
+          },
+          {
+            "description": "Filter by technical skill ID",
+            "in": "query",
+            "name": "skill_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by technical skill ID",
+              "title": "Skill Id"
+            }
+          },
+          {
+            "description": "Filter by company ID",
+            "in": "query",
+            "name": "company_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by company ID",
+              "title": "Company Id"
+            }
+          },
+          {
+            "description": "Minimum years of professional experience",
+            "in": "query",
+            "name": "min_years",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minimum years of professional experience",
+              "title": "Min Years"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorProfileOut"
+                  },
+                  "title": "Response List Public Mentor Directory Api V1 Mentors Directory Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Public Mentor Directory",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/domains": {
+      "post": {
+        "description": "Associates a domain specialization with the mentor's profile.",
+        "operationId": "add_domain_expertise_api_v1_mentors_domains_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorDomainAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Domain Expertise",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/domains/{domain_id}": {
+      "delete": {
+        "description": "Removes a domain specialization from the mentor's profile.",
+        "operationId": "remove_domain_expertise_api_v1_mentors_domains__domain_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Domain Expertise",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/profile": {
+      "get": {
+        "description": "Retrieves the authenticated mentor's full professional profile.",
+        "operationId": "get_own_profile_api_v1_mentors_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Own Profile",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      },
+      "put": {
+        "description": "Updates the authenticated mentor's professional details and availability settings.",
+        "operationId": "update_profile_api_v1_mentors_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Profile",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/skills": {
+      "post": {
+        "description": "Associates a technical skill with the mentor's profile.",
+        "operationId": "add_skill_api_v1_mentors_skills_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorSkillAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Skill",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/skills/{skill_id}": {
+      "delete": {
+        "description": "Removes a technical skill from the mentor's profile.",
+        "operationId": "remove_skill_api_v1_mentors_skills__skill_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "skill_id",
+            "required": true,
+            "schema": {
+              "title": "Skill Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Skill",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/mentors/{mentor_id}": {
+      "get": {
+        "description": "Retrieves a public mentor profile card with review stats and domain expertise.",
+        "operationId": "get_public_mentor_card_api_v1_mentors__mentor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mentor_id",
+            "required": true,
+            "schema": {
+              "title": "Mentor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Public Mentor Card",
+        "tags": [
+          "Mentor Portal & Directory"
+        ]
+      }
+    },
+    "/api/v1/notifications/": {
+      "get": {
+        "description": "Lists in-app notifications for the authenticated user.",
+        "operationId": "list_notifications_api_v1_notifications__get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unread_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unread Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOut"
+                  },
+                  "title": "Response List Notifications Api V1 Notifications  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Notifications",
+        "tags": [
+          "In-App Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "description": "Marks all notifications as read for current user.",
+        "operationId": "mark_all_notifications_read_api_v1_notifications_read_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark All Notifications Read",
+        "tags": [
+          "In-App Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/{notification_id}/read": {
+      "post": {
+        "description": "Marks a single notification as read.",
+        "operationId": "mark_notification_read_api_v1_notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "title": "Notification Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Notification Read",
+        "tags": [
+          "In-App Notifications"
+        ]
+      }
+    },
+    "/api/v1/recommendations/discover": {
+      "post": {
+        "description": "Executes the Neo4j graph traversal and multi-factor ranking recommendation pipeline.",
+        "operationId": "discover_mentors_api_v1_recommendations_discover_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skip_cache",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Skip Cache",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RecommendationFilter"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Filters"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Discover Mentors",
+        "tags": [
+          "Recommendation Engine"
+        ]
+      }
+    },
+    "/api/v1/requests/": {
+      "post": {
+        "description": "Student submits a targeted mentorship request to an alumni mentor.",
+        "operationId": "submit_request_api_v1_requests__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorshipRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorshipRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Submit Request",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/mentor/history": {
+      "get": {
+        "description": "Mentor views all historic requests decided by them.",
+        "operationId": "list_mentor_history_api_v1_requests_mentor_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorshipRequestOut"
+                  },
+                  "title": "Response List Mentor History Api V1 Requests Mentor History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Mentor History",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/mentor/inbox": {
+      "get": {
+        "description": "Mentor views their pending mentorship request inbox (Q15).",
+        "operationId": "list_mentor_inbox_api_v1_requests_mentor_inbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorshipRequestOut"
+                  },
+                  "title": "Response List Mentor Inbox Api V1 Requests Mentor Inbox Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Mentor Inbox",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/student": {
+      "get": {
+        "description": "Student views their own request and decision history (Q16).",
+        "operationId": "list_student_requests_api_v1_requests_student_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorshipRequestOut"
+                  },
+                  "title": "Response List Student Requests Api V1 Requests Student Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Student Requests",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{request_id}/accept": {
+      "post": {
+        "description": "Mentor accepts a PENDING request, atomically creating an active allocation (SP01).",
+        "operationId": "accept_request_api_v1_requests__request_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorAllocationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Accept Request",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{request_id}/cancel": {
+      "post": {
+        "description": "Student cancels their pending mentorship request.",
+        "operationId": "cancel_request_api_v1_requests__request_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorshipRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Cancel Request",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/requests/{request_id}/reject": {
+      "post": {
+        "description": "Mentor declines a pending request and records an optional decision reason.",
+        "operationId": "reject_request_api_v1_requests__request_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorshipRequestDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorshipRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reject Request",
+        "tags": [
+          "Mentorship Requests"
+        ]
+      }
+    },
+    "/api/v1/reviews/feedback": {
+      "post": {
+        "description": "Participant (student or mentor) submits structured feedback for a completed session.",
+        "operationId": "submit_session_feedback_api_v1_reviews_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionFeedbackCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Submit Session Feedback",
+        "tags": [
+          "Feedback & Reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/mentor-review": {
+      "post": {
+        "description": "Student submits a rating review for their mentor after an eligible completed session (SP05).",
+        "operationId": "submit_mentor_review_api_v1_reviews_mentor_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MentorReviewCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Submit Mentor Review",
+        "tags": [
+          "Feedback & Reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/mentor/{mentor_id}": {
+      "get": {
+        "description": "Lists public reviews submitted for a mentor.",
+        "operationId": "list_mentor_reviews_api_v1_reviews_mentor__mentor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mentor_id",
+            "required": true,
+            "schema": {
+              "title": "Mentor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MentorReviewOut"
+                  },
+                  "title": "Response List Mentor Reviews Api V1 Reviews Mentor  Mentor Id  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mentor Reviews",
+        "tags": [
+          "Feedback & Reviews"
+        ]
+      }
+    },
+    "/api/v1/sessions/mentor": {
+      "get": {
+        "description": "Mentor views their conducted session history (Q18).",
+        "operationId": "list_mentor_sessions_api_v1_sessions_mentor_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response List Mentor Sessions Api V1 Sessions Mentor Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Mentor Sessions",
+        "tags": [
+          "Mentorship Sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/student": {
+      "get": {
+        "description": "Student views their completed and upcoming session records (Q17).",
+        "operationId": "list_student_sessions_api_v1_sessions_student_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response List Student Sessions Api V1 Sessions Student Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Student Sessions",
+        "tags": [
+          "Mentorship Sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_id}": {
+      "get": {
+        "description": "Retrieves session evaluation notes and skill assessment rubrics.",
+        "operationId": "get_session_details_api_v1_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Session Details",
+        "tags": [
+          "Mentorship Sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_id}/outcome": {
+      "post": {
+        "description": "Mentor records the offline mentorship session outcome and skill assessments (SP04).",
+        "operationId": "record_session_outcome_api_v1_sessions__session_id__outcome_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionOutcomeRecordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Record Session Outcome",
+        "tags": [
+          "Mentorship Sessions"
+        ]
+      }
+    },
+    "/api/v1/students/domains": {
+      "post": {
+        "description": "Associates a prioritized mentorship domain interest with the student's profile.",
+        "operationId": "add_domain_interest_api_v1_students_domains_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentDomainAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Domain Interest",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/api/v1/students/domains/{domain_id}": {
+      "delete": {
+        "description": "Removes a mentorship domain interest from the student's profile.",
+        "operationId": "remove_domain_interest_api_v1_students_domains__domain_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Domain Interest",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/api/v1/students/profile": {
+      "get": {
+        "description": "Retrieves the authenticated student's profile, skills, and domain interests.",
+        "operationId": "get_own_profile_api_v1_students_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Own Profile",
+        "tags": [
+          "Student Portal"
+        ]
+      },
+      "put": {
+        "description": "Updates the authenticated student's academic and biography details.",
+        "operationId": "update_profile_api_v1_students_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Profile",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/api/v1/students/skills": {
+      "post": {
+        "description": "Associates a technical skill with the student's profile.",
+        "operationId": "add_skill_api_v1_students_skills_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentSkillAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Skill",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/api/v1/students/skills-and-domains": {
+      "put": {
+        "description": "Atomically synchronizes student skills and domain interests in SQL, graph, and invalidates recommendation cache.",
+        "operationId": "sync_skills_and_domains_api_v1_students_skills_and_domains_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentSkillsAndDomainsSync"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Sync Skills And Domains",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/api/v1/students/skills/{skill_id}": {
+      "delete": {
+        "description": "Removes a technical skill from the student's profile.",
+        "operationId": "remove_skill_api_v1_students_skills__skill_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "skill_id",
+            "required": true,
+            "schema": {
+              "title": "Skill Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove Skill",
+        "tags": [
+          "Student Portal"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "The process is running. Checks nothing else, so an outage elsewhere never restarts it.",
+        "operationId": "liveness_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Whether this instance can serve requests. 503 when MySQL or its schema is not usable.\n\n\"degraded\" means an optional dependency is down; each check states the effect on users.",
+        "operationId": "readiness_check_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness Check",
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  }
+}

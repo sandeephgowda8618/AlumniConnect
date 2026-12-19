@@ -41,8 +41,8 @@ def get_conversion_funnel(
 
 @router.get("/mentor-ratings", response_model=List[MentorRatingReportItem])
 def get_top_rated_mentors(
-    min_reviews: int = Query(1),
-    limit: int = Query(10),
+    min_reviews: int = Query(1, ge=0),
+    limit: int = Query(10, ge=1, le=100),
     db: Session = Depends(get_db),
     admin: UserAccount = Depends(require_admin),
 ):

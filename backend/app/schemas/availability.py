@@ -1,7 +1,9 @@
 """AlumniConnect Pydantic Schemas for Availability Slots"""
 
 from datetime import datetime
-from pydantic import BaseModel, field_validator
+
+from app.core.clock import UtcDatetime
+from pydantic import ConfigDict, BaseModel, field_validator
 
 
 class AvailabilitySlotCreate(BaseModel):
@@ -20,10 +22,9 @@ class AvailabilitySlotCreate(BaseModel):
 class AvailabilitySlotOut(BaseModel):
     availability_id: int
     mentor_user_id: int
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: UtcDatetime
+    ends_at: UtcDatetime
     slot_status: str
-    created_at: datetime
+    created_at: UtcDatetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

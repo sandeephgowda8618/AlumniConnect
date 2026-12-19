@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.repositories.profile_repository import ProfileRepository
 from app.repositories.review_repository import ReviewRepository
 from app.services.cache_service import CacheService
-from app.core.graph_client import graph_client
+from app.services.projection_service import announce_profile_change, project_now
 
 
 class ProfileService:
@@ -16,6 +16,20 @@ class ProfileService:
         self.db = db
         self.repo = ProfileRepository(db)
         self.review_repo = ReviewRepository(db)
+
+    def _save_student(self, user_id: int) -> None:
+        """Commit first: cache and graph are copies and must never be ahead of MySQL."""
+        announce_profile_change(self.db, user_id)
+        self.db.commit()
+        CacheService.invalidate_student_recommendations(user_id)
+        project_now(self.db, user_id)
+
+    def _save_mentor(self, user_id: int) -> None:
+        announce_profile_change(self.db, user_id)
+        self.db.commit()
+        CacheService.invalidate_mentor_profile(user_id)
+        CacheService.invalidate_all_recommendations()
+        project_now(self.db, user_id)
 
     # --- Student Profile ---
 
@@ -29,25 +43,14 @@ class ProfileService:
         student = self.repo.update_student_profile(user_id, **kwargs)
         if not student:
             return None
-        # Graph update
-        graph_client.engine.upsert_student(
-            student.user_id,
-            student.user_id,
-            student.department_id,
-            student.programme,
-            student.expected_graduation_year or 0,
-        )
-        CacheService.invalidate_student_recommendations(user_id)
-        self.db.commit()
+        self._save_student(user_id)
         return self._format_student(student)
 
     def add_student_skill(
         self, student_id: int, skill_id: int, proficiency: str, years: float = 0.0
     ) -> Dict[str, Any]:
         self.repo.add_student_skill(student_id, skill_id, proficiency, years)
-        graph_client.engine.set_student_skill(student_id, skill_id, proficiency, years)
-        CacheService.invalidate_student_recommendations(student_id)
-        self.db.commit()
+        self._save_student(student_id)
         return {
             "student_user_id": student_id,
             "skill_id": skill_id,
@@ -57,18 +60,14 @@ class ProfileService:
 
     def remove_student_skill(self, student_id: int, skill_id: int) -> bool:
         res = self.repo.remove_student_skill(student_id, skill_id)
-        graph_client.engine.remove_student_skill(student_id, skill_id)
-        CacheService.invalidate_student_recommendations(student_id)
-        self.db.commit()
+        self._save_student(student_id)
         return res
 
     def add_student_domain(
         self, student_id: int, domain_id: int, priority: int, notes: Optional[str] = None
     ) -> Dict[str, Any]:
         self.repo.add_student_domain(student_id, domain_id, priority, notes)
-        graph_client.engine.set_student_domain_interest(student_id, domain_id, priority)
-        CacheService.invalidate_student_recommendations(student_id)
-        self.db.commit()
+        self._save_student(student_id)
         return {
             "student_user_id": student_id,
             "domain_id": domain_id,
@@ -78,9 +77,7 @@ class ProfileService:
 
     def remove_student_domain(self, student_id: int, domain_id: int) -> bool:
         res = self.repo.remove_student_domain(student_id, domain_id)
-        graph_client.engine.remove_student_domain_interest(student_id, domain_id)
-        CacheService.invalidate_student_recommendations(student_id)
-        self.db.commit()
+        self._save_student(student_id)
         return res
 
     def sync_student_skills_and_domains(
@@ -89,22 +86,7 @@ class ProfileService:
         self.repo.sync_student_skills(student_id, skills)
         self.repo.sync_student_domains(student_id, domains)
 
-        graph_client.engine.clear_student_profile_relationships(student_id)
-        for sk in skills:
-            graph_client.engine.set_student_skill(
-                student_id,
-                sk["skill_id"],
-                sk.get("proficiency_level", "INTERMEDIATE"),
-                float(sk.get("years_experience", 0.0) or 0.0),
-            )
-        for idx, dom in enumerate(domains):
-            graph_client.engine.set_student_domain_interest(
-                student_id, dom["domain_id"], dom.get("priority_order", idx + 1)
-            )
-
-        CacheService.invalidate_student_recommendations(student_id)
-        self.db.commit()
-        self.db.expire_all()
+        self._save_student(student_id)
         return self.get_student_profile(student_id)
 
     # --- Mentor Profile ---
@@ -128,29 +110,14 @@ class ProfileService:
         mentor = self.repo.update_mentor_profile(user_id, **kwargs)
         if not mentor:
             return None
-        # Invalidate public cache
-        CacheService.invalidate_mentor_profile(user_id)
-        CacheService.invalidate_all_recommendations()
-        # Update graph projection
-        graph_client.engine.upsert_mentor(
-            mentor.user_id,
-            mentor.user_id,
-            mentor.alumni_department_id,
-            mentor.current_company_id,
-            mentor.job_title,
-            float(mentor.years_experience or 0),
-        )
-        self.db.commit()
+        self._save_mentor(user_id)
         return self._format_mentor(mentor, is_owner=True)
 
     def add_mentor_skill(
         self, mentor_id: int, skill_id: int, proficiency: str, years: float = 0.0
     ) -> Dict[str, Any]:
         self.repo.add_mentor_skill(mentor_id, skill_id, proficiency, years)
-        CacheService.invalidate_mentor_profile(mentor_id)
-        CacheService.invalidate_all_recommendations()
-        graph_client.engine.set_mentor_skill(mentor_id, skill_id, proficiency, years)
-        self.db.commit()
+        self._save_mentor(mentor_id)
         return {
             "mentor_user_id": mentor_id,
             "skill_id": skill_id,
@@ -160,10 +127,7 @@ class ProfileService:
 
     def remove_mentor_skill(self, mentor_id: int, skill_id: int) -> bool:
         res = self.repo.remove_mentor_skill(mentor_id, skill_id)
-        CacheService.invalidate_mentor_profile(mentor_id)
-        CacheService.invalidate_all_recommendations()
-        graph_client.engine.remove_mentor_skill(mentor_id, skill_id)
-        self.db.commit()
+        self._save_mentor(mentor_id)
         return res
 
     def add_mentor_domain(
@@ -175,10 +139,7 @@ class ProfileService:
         is_primary: bool = False,
     ) -> Dict[str, Any]:
         self.repo.add_mentor_domain(mentor_id, domain_id, level, years, is_primary)
-        CacheService.invalidate_mentor_profile(mentor_id)
-        CacheService.invalidate_all_recommendations()
-        graph_client.engine.set_mentor_domain_expertise(mentor_id, domain_id, level, is_primary)
-        self.db.commit()
+        self._save_mentor(mentor_id)
         return {
             "mentor_user_id": mentor_id,
             "domain_id": domain_id,
@@ -189,10 +150,7 @@ class ProfileService:
 
     def remove_mentor_domain(self, mentor_id: int, domain_id: int) -> bool:
         res = self.repo.remove_mentor_domain(mentor_id, domain_id)
-        CacheService.invalidate_mentor_profile(mentor_id)
-        CacheService.invalidate_all_recommendations()
-        graph_client.engine.remove_mentor_domain_expertise(mentor_id, domain_id)
-        self.db.commit()
+        self._save_mentor(mentor_id)
         return res
 
     def list_public_mentors(

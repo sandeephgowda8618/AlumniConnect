@@ -3,7 +3,7 @@
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
-from app.models.entities import MentorAvailability
+from app.models.entities import Booking, MentorAvailability
 
 
 class AvailabilityRepository:
@@ -15,7 +15,8 @@ class AvailabilityRepository:
             MentorAvailability.availability_id == availability_id
         )
         if lock:
-            query = query.with_for_update()
+            # Only this table's row: the joined rows have their own place in the lock order.
+            query = query.with_for_update(of=MentorAvailability).populate_existing()
         return query.first()
 
     def find_overlapping_slot(
@@ -72,19 +73,10 @@ class AvailabilityRepository:
             .all()
         )
 
-    def update_slot_status(
-        self, availability_id: int, new_status: str
-    ) -> Optional[MentorAvailability]:
-        slot = self.get_by_id(availability_id)
-        if slot:
-            slot.slot_status = new_status
-            self.db.flush()
-        return slot
-
-    def delete_slot(self, availability_id: int) -> bool:
-        slot = self.get_by_id(availability_id)
-        if slot and slot.slot_status == "OPEN":
-            self.db.delete(slot)
-            self.db.flush()
-            return True
-        return False
+    def has_bookings(self, availability_id: int) -> bool:
+        return (
+            self.db.query(Booking.booking_id)
+            .filter(Booking.availability_id == availability_id)
+            .first()
+            is not None
+        )

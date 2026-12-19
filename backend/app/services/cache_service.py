@@ -64,40 +64,39 @@ class CacheService:
         redis_client.set(key, json.dumps(domains), ex=ttl)
 
     @staticmethod
-    def build_rec_cache_key(student_id: int, filters: Dict[str, Any]) -> str:
-        digest = hashlib.md5(
-            json.dumps(filters, sort_keys=True).encode(), usedforsecurity=False
-        ).hexdigest()[:8]
-        return redis_client.build_key("rec", f"student:{student_id}", f"filters:{digest}")
+    def invalidate_catalogues():
+        for resource in ("skills", "domains"):
+            redis_client.delete(redis_client.build_key("catalog", resource, "all"))
+
+    # Redis design 5: rec:student:{id}:filters:{digest}:g{epoch}. Advancing the epoch makes
+    # every older list unreachable, including one still being computed from older data.
 
     @staticmethod
-    def get_cached_recommendations(
-        student_id: int, filters: Dict[str, Any]
-    ) -> Optional[List[Dict[str, Any]]]:
-        key = CacheService.build_rec_cache_key(student_id, filters)
+    def recommendation_epoch() -> str:
+        return redis_client.get(redis_client.build_key("version", "recommendations", "all")) or "0"
+
+    @staticmethod
+    def recommendation_key(student_id: int, filters: Dict[str, Any], limit: int, epoch: str) -> str:
+        content = json.dumps({"filters": filters, "limit": limit}, sort_keys=True)
+        digest = hashlib.md5(content.encode(), usedforsecurity=False).hexdigest()[:16]
+        return redis_client.build_key(
+            "rec", f"student:{student_id}", f"filters:{digest}", f"g{epoch}"
+        )
+
+    @staticmethod
+    def get_recommendations(key: str) -> Optional[List[Dict[str, Any]]]:
         cached = redis_client.get(key)
-        if cached:
-            try:
-                return json.loads(cached)
-            except Exception:
-                return None
-        return None
+        return json.loads(cached) if cached else None
 
     @staticmethod
-    def set_cached_recommendations(
-        student_id: int, filters: Dict[str, Any], results: List[Dict[str, Any]], ttl: int = 300
-    ):
-        key = CacheService.build_rec_cache_key(student_id, filters)
+    def set_recommendations(key: str, results: List[Dict[str, Any]], ttl: int = 300):
         redis_client.set(key, json.dumps(results, default=str), ex=ttl)
 
     @staticmethod
     def invalidate_student_recommendations(student_id: int):
-        pattern = redis_client.build_key("rec", f"student:{student_id}", "*")
-        redis_client.delete_by_pattern(pattern)
+        redis_client.delete_by_pattern(redis_client.build_key("rec", f"student:{student_id}", "*"))
 
     @staticmethod
     def invalidate_all_recommendations():
-        # Mentor eligibility, skills, domains, and ranking fields affect cached
-        # recommendation lists for any student, not just the mentor's own cache.
-        pattern = redis_client.build_key("rec", "*", "*")
-        redis_client.delete_by_pattern(pattern)
+        """Mentor eligibility, skills, domains and ratings affect every student's lists."""
+        redis_client.increment(redis_client.build_key("version", "recommendations", "all"))
