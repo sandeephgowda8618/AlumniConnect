@@ -26,7 +26,7 @@ PUBLISHED_SECRETS = {
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "AlumniConnect"
-    VERSION: str = "1.1.0"  # x-release-please-version
+    VERSION: str = "1.2.0"  # x-release-please-version
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "dev"
     BUILD_SHA: str = "unknown"  # commit the image was built from; set by the Dockerfile
