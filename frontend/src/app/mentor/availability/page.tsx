@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Sidebar from '@/components/Sidebar';
 import { format } from 'date-fns';
-import { Calendar, Plus, Clock, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
+import { CalendarClock, Trash2 } from 'lucide-react';
+import { Alert, EmptyState, Field, Loading, PageHeader, Section, StatusBadge } from '@/components/ui';
+import { formatDay, formatTimeRange } from '@/lib/format';
 import { api } from '@/lib/api';
 import { AvailabilitySlot } from '@/types';
 
@@ -50,7 +51,7 @@ export default function MentorAvailabilityPage() {
         starts_at: new Date(startsAt).toISOString(),
         ends_at: new Date(endsAt).toISOString(),
       });
-      setMessage("Availability slot published successfully! Mentees can now book this time slot.");
+      setMessage("Availability slot published successfully!");
       loadSlots();
     } catch (err: any) {
       setError(err.message || 'Failed to publish slot');
@@ -64,7 +65,7 @@ export default function MentorAvailabilityPage() {
     setError(null);
     try {
       await api.withdrawAvailabilitySlot(slotId);
-      setMessage('Open slot withdrawn successfully.');
+      setMessage('That time is no longer offered.');
       loadSlots();
     } catch (err: any) {
       setError(err.message || 'Failed to withdraw slot');
@@ -73,129 +74,65 @@ export default function MentorAvailabilityPage() {
     }
   };
 
+  const days = new Map<string, AvailabilitySlot[]>();
+  for (const slot of [...slots].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+    const day = formatDay(slot.starts_at);
+    days.set(day, [...(days.get(day) ?? []), slot]);
+  }
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="MENTOR" />
+    <>
+      <PageHeader title="Availability" description="Open times that your students can book. Everyone sees them in their own time zone." />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="pb-6 border-b border-slate-200">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-            <Calendar className="w-6 h-6 text-emerald-600" />
-            <span>Availability Calendar</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Publish time slots for your active mentees to schedule 1-on-1 mentorship sessions and mock interviews.
-          </p>
-        </div>
+      <div className="mb-6 space-y-3 empty:hidden">
+        {message && <Alert tone="good">{message}</Alert>}
+        {error && <Alert tone="bad">{error}</Alert>}
+      </div>
 
-        {message && (
-          <div className="my-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center space-x-2 text-emerald-800 text-sm">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>{message}</span>
-          </div>
-        )}
+      <div className="grid items-start gap-10 lg:grid-cols-[20rem_1fr]">
+        <form className="card space-y-5" onSubmit={handlePublish}>
+          <h2 className="text-lg font-bold">Add an open time</h2>
+          <Field label="Starts">
+            <input type="datetime-local" required value={startsAt} onChange={e => setStartsAt(e.target.value)} className="input" />
+          </Field>
+          <Field label="Ends">
+            <input type="datetime-local" required value={endsAt} onChange={e => setEndsAt(e.target.value)} className="input" />
+          </Field>
+          <button type="submit" disabled={publishing} className="btn-primary w-full">{publishing ? 'Publishing…' : 'Publish Slot'}</button>
+        </form>
 
-        {error && (
-          <div className="my-6 p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-rose-800 text-sm">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 my-8">
-          {/* Publish Slot Form */}
-          <div className="card lg:col-span-1">
-            <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center space-x-2">
-              <Plus className="w-4 h-4 text-emerald-600" />
-              <span>Publish New Time Slot</span>
-            </h2>
-
-            <form className="space-y-4" onSubmit={handlePublish}>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Slot Start Time</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={startsAt}
-                  onChange={e => setStartsAt(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Slot End Time</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={endsAt}
-                  onChange={e => setEndsAt(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={publishing}
-                className="w-full btn-primary text-xs py-2.5 flex items-center justify-center space-x-2 mt-2"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{publishing ? 'Publishing...' : 'Publish Slot'}</span>
-              </button>
-            </form>
-          </div>
-
-          {/* List of Published Slots */}
-          <div className="card lg:col-span-2">
-            <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-blue-600" />
-              <span>Published Availability Slots</span>
-            </h2>
-
-            {loading ? (
-              <p className="text-xs text-slate-400 py-8 text-center">Loading slots...</p>
-            ) : slots.length === 0 ? (
-              <p className="text-xs text-slate-500 py-8 text-center">No slots published yet.</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {slots.map(slot => (
-                  <div key={slot.availability_id} className="py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800">
-                        {new Date(slot.starts_at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {new Date(slot.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – {new Date(slot.ends_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className={`badge ${
-                        slot.slot_status === 'OPEN' ? 'badge-active' :
-                        slot.slot_status === 'BOOKED' ? 'badge-confirmed' : 'badge-rejected'
-                      }`}>
-                        {slot.slot_status}
-                      </span>
-                      {slot.slot_status === 'OPEN' && (
-                        <button
-                          type="button"
-                          onClick={() => handleWithdraw(slot.availability_id)}
-                          disabled={withdrawingSlotId === slot.availability_id}
-                          className="btn-secondary text-xs p-2 text-rose-700 border-rose-200"
-                          aria-label="Withdraw open slot"
-                          title="Withdraw open slot"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </main>
-    </div>
+        <Section title="Your times">
+          {loading ? <Loading className="h-16" /> : slots.length === 0 ? (
+            <EmptyState icon={CalendarClock} title="No times yet">Add one to let your students book a session.</EmptyState>
+          ) : (
+            <div className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+              {[...days].map(([day, daySlots]) => (
+                <div key={day} className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[8rem_1fr]">
+                  <h3 className="pt-1.5 font-bold">{day}</h3>
+                  <ul>
+                    {daySlots.map(slot => (
+                      <li key={slot.availability_id} className="flex min-h-[40px] items-center gap-4">
+                        <span className="flex-1 text-ink-800">{formatTimeRange(slot.starts_at, slot.ends_at)}</span>
+                        <StatusBadge status={slot.slot_status} />
+                        <span className="w-10">
+                          {slot.slot_status === 'OPEN' && (
+                            <button
+                              type="button" onClick={() => handleWithdraw(slot.availability_id)} disabled={withdrawingSlotId === slot.availability_id}
+                              className="rounded-lg p-2.5 text-ink-500 hover:bg-rose-50 hover:text-rose-700" aria-label="Withdraw open slot" title="Withdraw open slot"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+      </div>
+    </>
   );
 }
-

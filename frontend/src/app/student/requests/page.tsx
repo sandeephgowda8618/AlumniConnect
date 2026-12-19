@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Sidebar from '@/components/Sidebar';
-import { Send, Clock, CheckCircle2, XCircle, Calendar, ArrowRight } from 'lucide-react';
+import { Send } from 'lucide-react';
+import { Alert, Avatar, EmptyState, Loading, PageHeader, StatusBadge } from '@/components/ui';
+import { formatDate } from '@/lib/format';
 import { api } from '@/lib/api';
 import { MentorshipRequest } from '@/types';
 
@@ -39,112 +40,59 @@ export default function StudentRequestsPage() {
   };
 
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="STUDENT" />
+    <>
+      <PageHeader
+        title="My requests"
+        description="Follow each request and read what the mentor replied."
+        action={<Link href="/student/mentors" className="btn-primary">New request</Link>}
+      />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-              <Send className="w-6 h-6 text-blue-600" />
-              <span>Mentorship Requests</span>
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Track the status of your requests and connect with accepted mentors.
-            </p>
-          </div>
-          <Link href="/student/mentors" className="btn-primary text-xs py-2 px-3">
-            + New Request
-          </Link>
-        </div>
+      {actionError && <div className="mb-6"><Alert tone="bad">{actionError}</Alert></div>}
 
-        {actionError && <div className="my-4 p-3 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-700" role="alert">{actionError}</div>}
-
-        {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">Loading your request history...</div>
-        ) : requests.length === 0 ? (
-          <div className="card text-center py-16 my-8">
-            <Send className="w-10 h-10 mx-auto text-slate-300 mb-3" />
-            <h3 className="text-base font-bold text-slate-800">No requests submitted yet</h3>
-            <p className="text-xs text-slate-500 mt-1">Explore top recommended alumni mentors and send your first request.</p>
-            <Link href="/student/mentors" className="btn-primary text-xs py-2 px-4 mt-4 inline-block">
-              Browse Mentors
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4 my-8">
-            {requests.map(req => (
-              <div key={req.request_id} className="card hover:border-slate-300 transition">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                  <div className="flex items-center space-x-3">
-                    <h3 className="text-base font-bold text-slate-900">
-                      {req.mentor_name || `Mentor #${req.mentor_user_id}`}
-                    </h3>
-                    <span className={`badge ${
-                      req.request_status === 'ACCEPTED' ? 'badge-active' :
-                      req.request_status === 'REJECTED' ? 'badge-rejected' : 'badge-pending'
-                    }`}>
-                      {req.request_status === 'ACCEPTED' && <CheckCircle2 className="w-3 h-3 mr-1" />}
-                      {req.request_status === 'REJECTED' && <XCircle className="w-3 h-3 mr-1" />}
-                      {req.request_status === 'PENDING' && <Clock className="w-3 h-3 mr-1" />}
-                      {req.request_status}
-                    </span>
+      {loading ? <Loading className="h-40" /> : requests.length === 0 ? (
+        <EmptyState icon={Send} title="No requests yet" action={<Link href="/student/mentors" className="btn-primary">Find mentors</Link>}>
+          Choose a mentor who fits your goal and tell them what you want to learn.
+        </EmptyState>
+      ) : (
+        <div className="space-y-4">
+          {requests.map(req => (
+            <article key={req.request_id} className="card">
+              <div className="flex items-start gap-4">
+                <Avatar name={req.mentor_name || 'Mentor'} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <h2 className="text-lg font-bold">{req.mentor_name || `Mentor ${req.mentor_user_id}`}</h2>
+                    <StatusBadge status={req.request_status} />
                   </div>
+                  <p className="text-sm text-ink-600">{req.domain_name || 'General guidance'} · Sent {formatDate(req.submitted_at)}</p>
+                  <p className="mt-3 text-ink-800 [overflow-wrap:anywhere]">{req.request_message}</p>
 
-                  <span className="text-xs text-slate-400">
-                    Submitted: {new Date(req.submitted_at).toLocaleDateString()}
-                  </span>
+                  {req.decision_at && req.decision_reason && (
+                    <div className="mt-4 rounded-lg bg-ink-50 px-4 py-3">
+                      <p className="text-sm font-semibold text-ink-700">Reply on {formatDate(req.decision_at)}</p>
+                      <p>{req.decision_reason}</p>
+                    </div>
+                  )}
+
+                  {req.request_status === 'ACCEPTED' && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 pt-4">
+                      <p className="text-ink-700">You can now book a session with this mentor.</p>
+                      <Link href="/student/sessions" className="btn-primary">Book a session</Link>
+                    </div>
+                  )}
+                  {req.request_status === 'PENDING' && (
+                    <div className="mt-4">
+                      <button type="button" onClick={() => cancelRequest(req.request_id)} disabled={cancellingRequestId === req.request_id} className="btn-quiet-danger">
+                        {cancellingRequestId === req.request_id ? 'Cancelling…' : 'Cancel request'}
+                      </button>
+                    </div>
+                  )}
                 </div>
-
-                <div className="py-3 text-xs text-slate-600">
-                  <p className="font-semibold text-slate-700 mb-1">Domain: {req.domain_name || 'General Guidance'}</p>
-                  <p className="bg-slate-50 p-3 rounded-lg border border-slate-100 italic">
-                    &quot;{req.request_message}&quot;
-                  </p>
-                </div>
-
-                {req.decision_at && (
-                  <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-100 text-xs">
-                    <p className="font-semibold text-slate-700">
-                      Mentor Response ({new Date(req.decision_at).toLocaleDateString()}):
-                    </p>
-                    <p className="text-slate-600 mt-1">{req.decision_reason || 'No additional note provided.'}</p>
-                  </div>
-                )}
-
-                {req.request_status === 'ACCEPTED' && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-emerald-700">
-                      Active Allocation Created! You are eligible to book a 1-on-1 session.
-                    </span>
-                    <Link
-                      href="/student/sessions"
-                      className="btn-primary text-xs py-1.5 px-3 flex items-center space-x-1"
-                    >
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>Book Session</span>
-                    </Link>
-                  </div>
-                )}
-
-                {req.request_status === 'PENDING' && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => cancelRequest(req.request_id)}
-                      disabled={cancellingRequestId === req.request_id}
-                      className="btn-secondary text-xs py-1.5 px-3 text-rose-700 border-rose-200"
-                    >
-                      {cancellingRequestId === req.request_id ? 'Cancelling…' : 'Cancel request'}
-                    </button>
-                  </div>
-                )}
               </div>
-            ))}
-          </div>
-        )}
-      </main>
-    </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
-

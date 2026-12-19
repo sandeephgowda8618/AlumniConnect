@@ -2,13 +2,19 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import Sidebar from '@/components/Sidebar';
-import {
-  Compass, Star, Briefcase, Award, CheckCircle,
-  Filter, Sparkles, Send, X, AlertCircle, LogIn
-} from 'lucide-react';
+import { ChevronDown, Compass, LogIn, SearchX } from 'lucide-react';
+import { Alert, Avatar, EmptyState, Field, FormActions, Loading, Meter, Modal, PageHeader, Rating } from '@/components/ui';
 import { api } from '@/lib/api';
 import { RecommendedMentor, MentorshipDomain, StudentProfile } from '@/types';
+
+// Label, weight in the final score, and field. The weights are those of the recommendation design.
+const FACTORS = [
+  ['Skills', 30, 'skill_score'],
+  ['Career goal', 20, 'career_score'],
+  ['Field', 20, 'domain_score'],
+  ['Experience', 15, 'experience_score'],
+  ['Reviews', 15, 'quality_score'],
+] as const;
 
 export default function StudentMentorsPage() {
   const [mentors, setMentors] = useState<RecommendedMentor[]>([]);
@@ -17,6 +23,7 @@ export default function StudentMentorsPage() {
   const [selectedDomain, setSelectedDomain] = useState<number | ''>('');
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const isInitialMount = useRef(true);
 
   // Request Modal State
@@ -30,19 +37,33 @@ export default function StudentMentorsPage() {
   const fetchMentors = async (domainId?: number | '') => {
     setLoading(true);
     setAuthError(false);
+    setLoadError(null);
     try {
       const activeDomain = domainId !== undefined ? domainId : selectedDomain;
       const filters = activeDomain ? { domain_ids: [Number(activeDomain)] } : {};
       const res = await api.discoverRecommendations(filters);
       setMentors(res.results || []);
+      return res.results || [];
     } catch (err: any) {
       console.error("Discovery error:", err);
       if (err.message?.includes('401') || err.message?.includes('authenticated') || !api.getStoredUser()) {
         setAuthError(true);
+      } else {
+        setLoadError(err.message || 'Mentors could not be loaded. Please try again.');
       }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleOpenRequestModal = (mentor: RecommendedMentor) => {
+    setTargetMentor(mentor);
+    // Start on a field this mentor works in, when one matched.
+    const matched = domains.find(d => mentor.matched_domains.includes(d.domain_name));
+    if (matched) setRequestDomainId(matched.domain_id);
+    setRequestMessage('');
+    setErrorMsg(null);
+    setSuccessMsg(null);
   };
 
   useEffect(() => {
@@ -51,10 +72,14 @@ export default function StudentMentorsPage() {
       api.getDomains().catch(() => []),
       api.getStudentProfile().catch(() => null),
       fetchMentors('')
-    ]).then(([doms, prof]) => {
+    ]).then(([doms, prof, found]) => {
       setDomains(doms);
       if (prof) setStudentProfile(prof);
       if (doms.length > 0) setRequestDomainId(doms[0].domain_id);
+      // The dashboard links here with ?target= to open one mentor's request form.
+      const target = Number(new URLSearchParams(window.location.search).get('target'));
+      const mentor = found?.find(m => m.mentor_user_id === target && m.accepting_requests);
+      if (mentor) handleOpenRequestModal(mentor);
     });
   }, []);
 
@@ -86,13 +111,6 @@ export default function StudentMentorsPage() {
     }
   };
 
-  const handleOpenRequestModal = (mentor: RecommendedMentor) => {
-    setTargetMentor(mentor);
-    setRequestMessage(`Hi ${mentor.full_name}, I would love your mentorship guidance on career progression and technical architectural practices.`);
-    setErrorMsg(null);
-    setSuccessMsg(null);
-  };
-
   const handleSendRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetMentor) return;
@@ -104,9 +122,9 @@ export default function StudentMentorsPage() {
         mentor_user_id: targetMentor.mentor_user_id,
         domain_id: requestDomainId,
         request_message: requestMessage,
-        career_goal_snapshot: 'Full Stack & Database Engineer'
+        career_goal_snapshot: studentProfile?.career_goal
       });
-      setSuccessMsg(`Mentorship request successfully sent to ${targetMentor.full_name}!`);
+      setSuccessMsg(`Your request was sent to ${targetMentor.full_name}.`);
       setTimeout(() => {
         setTargetMentor(null);
         setSuccessMsg(null);
@@ -118,268 +136,142 @@ export default function StudentMentorsPage() {
     }
   };
 
+  const hasNoSkills = studentProfile !== null && !studentProfile.skills?.length;
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="STUDENT" />
-
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-              <Compass className="w-6 h-6 text-emerald-600" />
-              <span>Mentor Discovery</span>
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Traversing graph relationships and 5-factor scoring model to match with top alumni.
-            </p>
-          </div>
-
-          {/* Filter dropdown */}
-          <div className="flex items-center space-x-3">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <select
-              value={selectedDomain}
-              onChange={handleDomainFilterChange}
-              className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-            >
-              <option value="">All Domains & Specializations</option>
-              {domains.map(d => (
-                <option key={d.domain_id} value={d.domain_id}>{d.domain_name}</option>
-              ))}
+    <>
+      <PageHeader
+        title="Find mentors"
+        description="Ranked by how well each mentor fits your skills, interests and goal."
+        action={
+          <label className="block">
+            <span className="sr-only">Field</span>
+            <select value={selectedDomain} onChange={handleDomainFilterChange} className="input min-w-[16rem]">
+              <option value="">All fields</option>
+              {domains.map(d => <option key={d.domain_id} value={d.domain_id}>{d.domain_name}</option>)}
             </select>
-          </div>
-        </div>
+          </label>
+        }
+      />
 
-        {/* Onboarding Callout Banner ONLY if student has ZERO skills configured */}
-        {studentProfile && (!studentProfile.skills || studentProfile.skills.length === 0) && (
-          <div className="my-6 p-5 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 border-2 border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-start space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Complete Profile & Skill Setup</h3>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  You haven&apos;t configured your skills yet. Complete your setup so our Neo4j graph engine can calculate 5-factor affinity matches with alumni mentors.
+      {hasNoSkills && mentors.length > 0 && (
+        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-marigold-300 bg-marigold-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-marigold-800">
+            <strong className="block font-bold">Add your skills for better matches</strong>
+            These suggestions cannot take your skills into account yet.
+          </p>
+          <Link href="/student/profile" className="btn-primary">Add skills</Link>
+        </div>
+      )}
+
+      {loading ? (
+        <Loading rows={3} className="h-52" />
+      ) : authError ? (
+        <EmptyState
+          icon={LogIn} title="Sign in as a student to see matches"
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={handleDemoStudentLogin} className="btn-primary">Use the demo student</button>
+              <Link href="/login" className="btn-secondary">Go to sign in</Link>
+            </div>
+          }
+        >
+          Matches are worked out from your own skills, interests and department.
+        </EmptyState>
+      ) : loadError ? (
+        <Alert tone="bad">{loadError}</Alert>
+      ) : mentors.length === 0 ? (
+        hasNoSkills ? (
+          <EmptyState icon={Compass} title="Tell us what you know first" action={<Link href="/student/profile" className="btn-primary">Add skills</Link>}>
+            Mentors are matched on shared skills, interests and goals. Add a few to see who fits.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={SearchX} title="No mentors in this field yet">Try another field, or look at all of them.</EmptyState>
+        )
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {mentors.map(mentor => (
+            <article key={mentor.mentor_user_id} className="card flex flex-col">
+              <div className="flex items-start gap-4">
+                <Avatar name={mentor.full_name} className="h-14 w-14 text-lg" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-bold leading-snug">{mentor.full_name}</h2>
+                  <p className="text-ink-700">{mentor.job_title}{mentor.company_name ? `, ${mentor.company_name}` : ''}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink-500">
+                    <span>{mentor.years_experience} years’ experience</span>
+                    <Rating value={mentor.average_rating} count={mentor.review_count} />
+                  </p>
+                </div>
+                <p className="shrink-0 text-right leading-none">
+                  <span className="text-3xl font-bold tracking-tight text-pine-700">{Math.round(mentor.overall_score)}%</span>
+                  <span className="mt-1 block text-[13px] text-ink-500">match</span>
                 </p>
               </div>
-            </div>
-            <Link
-              href="/student/profile"
-              className="btn-primary text-xs px-4 py-2.5 whitespace-nowrap flex items-center space-x-1.5 shrink-0"
-            >
-              <span>Complete Profile & Skills</span>
-              <span>&rarr;</span>
-            </Link>
-          </div>
-        )}
 
-        {/* Mentors Grid */}
-        {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">
-            <Sparkles className="w-8 h-8 mx-auto mb-2 text-emerald-500 animate-spin" />
-            Calculating multi-factor affinity scores...
-          </div>
-        ) : authError ? (
-          <div className="my-12 p-8 max-w-xl mx-auto bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-4">
-            <div className="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
-              <LogIn className="w-6 h-6" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-800">Student Sign-In Required</h2>
-            <p className="text-sm text-slate-600">
-              The multi-factor recommendation engine utilizes your student skill graph, domain interests, and department to calculate personalized mentor affinity scores.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <button
-                onClick={handleDemoStudentLogin}
-                className="btn-primary text-sm px-4 py-2"
-              >
-                Sign In as Aarav Sharma (Demo Student)
-              </button>
-              <Link
-                href="/login"
-                className="px-4 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition"
-              >
-                Go to Login Page
-              </Link>
-            </div>
-          </div>
-        ) : mentors.length === 0 ? (
-          studentProfile && (!studentProfile.skills || studentProfile.skills.length === 0) ? (
-            <div className="my-12 p-8 max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl text-center space-y-4 shadow-sm">
-              <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto">
-                <Compass className="w-7 h-7" />
-              </div>
-              <h2 className="text-lg font-bold text-slate-800">Activate AI Graph Discovery</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Our recommendation engine matches mentors based on shared technical skills, domain alignment, and career goals. Configure your profile skills to view personalized alumni recommendations.
-              </p>
-              <div className="pt-2">
-                <Link href="/student/profile" className="btn-primary text-sm px-6 py-2.5 inline-flex items-center space-x-2">
-                  <span>Configure Skills</span>
-                  <span>&rarr;</span>
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="py-20 text-center">
-              <p className="text-slate-500 font-medium">No mentors match the selected domain filters.</p>
-            </div>
-          )
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-8">
-            {mentors.map(mentor => (
-              <div key={mentor.mentor_user_id} className="card flex flex-col justify-between hover:shadow-md transition">
-                <div>
-                  {/* Top card header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900">{mentor.full_name}</h3>
-                      <p className="text-xs text-slate-600 font-medium">
-                        {mentor.job_title}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        {mentor.company_name ? `@ ${mentor.company_name} • ` : ''}{mentor.years_experience} yrs exp
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-end">
-                      <span className="badge bg-emerald-100 text-emerald-800 font-bold text-xs">
-                        {mentor.overall_score}% Match
-                      </span>
-                      <span className="text-[10px] text-slate-400 mt-1">Rank #{mentor.rank_position}</span>
-                    </div>
-                  </div>
-
-                  {/* Bayesian Rating */}
-                  <div className="flex items-center space-x-1 mt-3 text-xs text-amber-500">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span className="font-bold text-slate-800">
-                      {mentor.average_rating ? mentor.average_rating.toFixed(1) : '5.0'}
-                    </span>
-                    <span className="text-slate-400 text-[11px]">
-                      ({mentor.review_count} {mentor.review_count === 1 ? 'review' : 'reviews'})
-                    </span>
-                  </div>
-
-                  {/* Explanation rationale */}
-                  <p className="mt-3 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed italic">
-                  &quot;{mentor.explanation_text}&quot;
-                  </p>
-
-                  {/* Skills tags */}
-                  <div className="mt-4">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">
-                      Matched Skills & Domains
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {mentor.matched_skills.map(skill => (
-                        <span key={skill} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-[11px] font-medium rounded-md border border-blue-200">
-                          {skill}
-                        </span>
-                      ))}
-                      {mentor.matched_domains.map(dom => (
-                        <span key={dom} className="px-2 py-0.5 bg-purple-50 text-purple-700 text-[11px] font-medium rounded-md border border-purple-200">
-                          {dom}
-                        </span>
-                      ))}
-                    </div>
+              {(mentor.matched_skills.length > 0 || mentor.matched_domains.length > 0 || mentor.shared_alumni) && (
+                <div className="mt-5">
+                  <p className="text-sm font-semibold text-ink-700">What you share</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {[...mentor.matched_skills, ...mentor.matched_domains].map(item => <span key={item} className="tag">{item}</span>)}
+                    {mentor.shared_alumni && <span className="tag">Same department</span>}
                   </div>
                 </div>
+              )}
 
-                {/* Request Action Button */}
-                <div className="mt-6 pt-4 border-t border-slate-100">
-                  <button
-                    onClick={() => handleOpenRequestModal(mentor)}
-                    disabled={!mentor.accepting_requests}
-                    className="w-full btn-primary text-xs py-2 flex items-center justify-center space-x-2"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{mentor.accepting_requests ? 'Request Mentorship' : 'Capacity Full'}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              <details className="group mt-4" open={mentor.rank_position <= 2}>
+                <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-sm font-semibold text-pine-700 [&::-webkit-details-marker]:hidden">
+                  How this score is made
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <dl className="mt-3 space-y-2.5">
+                  {FACTORS.map(([label, weight, key]) => (
+                    <div key={key} className="grid grid-cols-[7.5rem_1fr_2.25rem] items-center gap-3 text-sm">
+                      <dt className="text-ink-700">{label} <span className="text-ink-500">{weight}%</span></dt>
+                      <dd><Meter value={mentor[key]} label={`${label} score`} /></dd>
+                      <dd className="text-right font-semibold text-ink-900">{Math.round(mentor[key])}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="hint">The percentage beside each factor is how much it counts towards the match.</p>
+              </details>
 
-        {/* Request Modal */}
-        {targetMentor && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                  <Send className="w-4 h-4 text-emerald-600" />
-                  <span>Request Mentorship with {targetMentor.full_name}</span>
-                </h3>
-                <button onClick={() => setTargetMentor(null)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-5 h-5" />
+              <div className="mt-auto pt-5">
+                <button type="button" onClick={() => handleOpenRequestModal(mentor)} disabled={!mentor.accepting_requests} className="btn-primary w-full">
+                  {mentor.accepting_requests ? 'Request Mentorship' : 'Not taking requests now'}
                 </button>
               </div>
+            </article>
+          ))}
+        </div>
+      )}
 
-              {errorMsg && (
-                <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-rose-700 text-xs">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {successMsg && (
-                <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center space-x-2 text-emerald-700 text-xs font-semibold">
-                  <CheckCircle className="w-4 h-4 shrink-0" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
-
-              <form className="mt-4 space-y-4" onSubmit={handleSendRequest}>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Select Specialization Domain</label>
-                  <select
-                    value={requestDomainId}
-                    onChange={e => setRequestDomainId(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    {domains.map(d => (
-                      <option key={d.domain_id} value={d.domain_id}>{d.domain_name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Your Request Message & Learning Goals</label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={requestMessage}
-                    onChange={e => setRequestMessage(e.target.value)}
-                    className="w-full p-3 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                    placeholder="Describe what areas you are looking for advice on..."
-                  />
-                </div>
-
-                <div className="flex justify-end space-x-3 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setTargetMentor(null)}
-                    className="btn-secondary text-xs py-2 px-4"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="btn-primary text-xs py-2 px-4 flex items-center space-x-2"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{submitting ? 'Sending...' : 'Submit Request'}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+      {targetMentor && (
+        <Modal
+          title={`Write to ${targetMentor.full_name}`}
+          description={`${targetMentor.job_title}${targetMentor.company_name ? `, ${targetMentor.company_name}` : ''}`}
+          onClose={() => setTargetMentor(null)}
+        >
+          <form className="space-y-5" onSubmit={handleSendRequest}>
+            {errorMsg && <Alert tone="bad">{errorMsg}</Alert>}
+            {successMsg && <Alert tone="good">{successMsg}</Alert>}
+            <Field label="Field you want help with">
+              <select value={requestDomainId} onChange={e => setRequestDomainId(Number(e.target.value))} className="input">
+                {domains.map(d => <option key={d.domain_id} value={d.domain_id}>{d.domain_name}</option>)}
+              </select>
+            </Field>
+            <Field label="Your message" hint="Say what you have tried so far and what you want to be able to do.">
+              <textarea
+                rows={5} required value={requestMessage} onChange={e => setRequestMessage(e.target.value)} className="input"
+                placeholder="Describe what areas you are looking for advice on..."
+              />
+            </Field>
+            <FormActions>
+              <button type="button" onClick={() => setTargetMentor(null)} className="btn-secondary">Cancel</button>
+              <button type="submit" disabled={submitting || successMsg !== null} className="btn-primary">{submitting ? 'Sending…' : 'Submit Request'}</button>
+            </FormActions>
+          </form>
+        </Modal>
+      )}
+    </>
   );
 }
-

@@ -2,11 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Sidebar from '@/components/Sidebar';
-import {
-  Send, Calendar, Star, Users, CheckCircle2,
-  Clock, ArrowRight, ShieldCheck, Award
-} from 'lucide-react';
+import { CalendarPlus, CalendarDays, Inbox } from 'lucide-react';
+import { Avatar, EmptyState, Loading, PageHeader, Section, Stats, StatusBadge } from '@/components/ui';
+import { formatDateTime } from '@/lib/format';
 import { api } from '@/lib/api';
 import { MentorProfile, MentorshipRequest, MentorshipSession } from '@/types';
 
@@ -36,166 +34,72 @@ export default function MentorDashboard() {
     load();
   }, []);
 
+  const now = new Date();
+  const upcoming = sessions
+    .filter(s => s.session_status === 'SCHEDULED' && s.slot_starts_at && new Date(s.slot_starts_at) > now)
+    .sort((a, b) => a.slot_starts_at!.localeCompare(b.slot_starts_at!));
+  const toRecord = sessions.filter(s => s.session_status === 'SCHEDULED' && !upcoming.includes(s));
+  const active = profile?.active_mentees_count ?? 0;
+  const limit = profile?.max_active_mentees ?? 0;
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="MENTOR" />
+    <>
+      <PageHeader
+        title={profile?.display_name || 'Mentor dashboard'}
+        description={profile ? `${profile.job_title}${profile.company_name ? `, ${profile.company_name}` : ''}` : undefined}
+        action={<Link href="/mentor/availability" className="btn-primary"><CalendarPlus className="h-4 w-4" aria-hidden /> Add open times</Link>}
+      />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Mentor Portal — {profile?.display_name || 'Alumni Mentor'}
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {profile?.job_title} {profile?.company_name ? `@ ${profile.company_name}` : ''} • {profile?.years_experience} Years Experience
-            </p>
-          </div>
+      {loading ? <Loading /> : (
+        <div className="space-y-10">
+          <Stats items={[
+            { label: 'Waiting for your reply', value: inbox.length, note: inbox.length === 1 ? 'request' : 'requests' },
+            { label: 'Students', value: <>{active}<span className="text-xl font-semibold text-ink-500"> of {limit}</span></>, note: active >= limit ? 'You are at your limit' : `Room for ${limit - active} more` },
+            { label: 'Sessions completed', value: sessions.filter(s => s.session_status === 'COMPLETED').length, note: `${upcoming.length} coming up` },
+            { label: 'Average rating', value: profile?.review_count && profile.average_rating ? profile.average_rating.toFixed(1) : '–', note: profile?.review_count ? `from ${profile.review_count} ${profile.review_count === 1 ? 'review' : 'reviews'}` : 'No reviews yet' },
+          ]} />
 
-          <div className="flex items-center space-x-3">
-            <Link href="/mentor/availability" className="btn-primary text-xs py-2 px-3 flex items-center space-x-1">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Publish Availability</span>
-            </Link>
-          </div>
-        </div>
+          <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
+            <Section title="New requests" action={<Link href="/mentor/requests" className="link text-sm">See all</Link>}>
+              {inbox.length === 0 ? (
+                <EmptyState icon={Inbox} title="You are all caught up">New requests from students will appear here.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+                  {inbox.map(req => (
+                    <li key={req.request_id} className="flex items-start gap-4 px-5 py-4">
+                      <Avatar name={req.student_name || 'Student'} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-ink-900">{req.student_name || 'Student'}</p>
+                        <p className="text-sm text-ink-600">{req.domain_name || 'General guidance'}</p>
+                        <p className="mt-1 line-clamp-2 text-ink-800">{req.request_message}</p>
+                      </div>
+                      <Link href="/mentor/requests" className="btn-secondary shrink-0">Review</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
 
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-6 my-8">
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Send className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Pending Requests</p>
-              <h3 className="text-2xl font-bold text-slate-900">{inbox.length}</h3>
-            </div>
-          </div>
-
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Active Mentees</p>
-              <h3 className="text-2xl font-bold text-slate-900">
-                {profile?.active_mentees_count || 0} / {profile?.max_active_mentees || 3}
-              </h3>
-            </div>
-          </div>
-
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Sessions Done</p>
-              <h3 className="text-2xl font-bold text-slate-900">
-                {sessions.filter(s => s.session_status === 'COMPLETED').length}
-              </h3>
-            </div>
-          </div>
-
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Star className="w-6 h-6 fill-current" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Average Rating</p>
-              <h3 className="text-2xl font-bold text-slate-900">
-                {profile?.average_rating ? profile.average_rating.toFixed(1) : '5.0'}
-              </h3>
-            </div>
+            <Section title="Sessions" action={<Link href="/mentor/sessions" className="link text-sm">See all</Link>}>
+              {sessions.length === 0 ? (
+                <EmptyState icon={CalendarDays} title="No sessions yet">Add open times so your students can book you.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+                  {[...toRecord, ...upcoming, ...sessions.filter(s => s.session_status !== 'SCHEDULED')].slice(0, 5).map(sess => (
+                    <li key={sess.session_id} className="flex items-start justify-between gap-3 px-5 py-4">
+                      <div>
+                        <p className="font-bold text-ink-900">{sess.student_name || 'Student'}</p>
+                        {sess.slot_starts_at && <p className="text-sm text-ink-600">{formatDateTime(sess.slot_starts_at)}</p>}
+                      </div>
+                      <StatusBadge status={sess.session_status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
           </div>
         </div>
-
-        {/* Pending Requests & Upcoming Sessions */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Inbox Preview */}
-          <div className="card">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Send className="w-5 h-5 text-amber-500" />
-                <span>Pending Mentee Requests</span>
-              </h2>
-              <Link href="/mentor/requests" className="text-xs font-semibold text-emerald-600 hover:underline flex items-center space-x-1">
-                <span>Go to Inbox</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {loading ? (
-              <p className="text-xs text-slate-400 py-4">Checking incoming student requests...</p>
-            ) : inbox.length === 0 ? (
-              <div className="text-center py-8">
-                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                <p className="text-xs text-slate-500 font-medium">Your request inbox is all caught up!</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {inbox.map(req => (
-                  <div key={req.request_id} className="py-3 flex items-start justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">{req.student_name || 'Student Mentee'}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">Specialization: {req.domain_name || 'General'}</p>
-                      <p className="text-xs text-slate-600 mt-1 italic line-clamp-1">&quot;{req.request_message}&quot;</p>
-                    </div>
-
-                    <Link
-                      href="/mentor/requests"
-                      className="btn-primary text-xs py-1 px-3 shrink-0 ml-4"
-                    >
-                      Review
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Conducted Sessions */}
-          <div className="card">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Calendar className="w-5 h-5 text-blue-500" />
-                <span>Recent Mentorship Sessions</span>
-              </h2>
-              <Link href="/mentor/sessions" className="text-xs font-semibold text-emerald-600 hover:underline flex items-center space-x-1">
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {loading ? (
-              <p className="text-xs text-slate-400 py-4">Loading sessions...</p>
-            ) : sessions.length === 0 ? (
-              <div className="text-center py-8 text-xs text-slate-500">
-                No sessions booked yet. Publish availability slots to start meeting mentees.
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {sessions.slice(0, 5).map(sess => (
-                  <div key={sess.session_id} className="py-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">{sess.student_name || 'Mentee'}</p>
-                      <p className="text-xs text-slate-500">
-                        Status: <span className="font-semibold text-slate-700">{sess.session_status}</span>
-                      </p>
-                    </div>
-
-                    <Link
-                      href="/mentor/sessions"
-                      className="btn-secondary text-xs py-1 px-3"
-                    >
-                      Outcome
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </main>
-    </div>
+      )}
+    </>
   );
 }
-
