@@ -2,6 +2,14 @@
 
 All notable changes to AlumniConnect are documented here. Releases are managed with release-please from Conventional Commits merged into `main`.
 
+## [1.2.0](https://github.com/sandeephgowda8618/AlumniConnect/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* **frontend:** redesign every page with a shared design system ([5943480](https://github.com/sandeephgowda8618/AlumniConnect/commit/59434808f5e7339a56157cbcd87062b4bcd766ff))
+* **frontend:** redesign the interface and rewrite the README ([e0027d7](https://github.com/sandeephgowda8618/AlumniConnect/commit/e0027d7c20eafe9a357a7f58389bff64b351835d))
+
 ## [1.1.0](https://github.com/sandeephgowda8618/AlumniConnect/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 
