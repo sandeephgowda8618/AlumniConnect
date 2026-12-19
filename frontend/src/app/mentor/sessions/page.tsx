@@ -123,7 +123,7 @@ export default function MentorSessionsPage() {
     <div className="flex-1 flex">
       <Sidebar role="MENTOR" />
 
-      <main className="flex-1 p-8 overflow-y-auto max-w-7xl">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
         <div className="pb-6 border-b border-slate-200">
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
             <CheckSquare className="w-6 h-6 text-emerald-600" />
@@ -180,13 +180,16 @@ export default function MentorSessionsPage() {
                       {sess.session_status}
                     </span>
 
-                    <button
-                      onClick={() => handleOpenOutcomeModal(sess)}
-                      className="btn-primary text-xs py-1.5 px-3 flex items-center space-x-1"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{sess.session_status === 'COMPLETED' ? 'Update Evaluation' : 'Record Outcome'}</span>
-                    </button>
+                    {/* A recorded outcome is final, so only scheduled sessions offer the form. */}
+                    {sess.session_status === 'SCHEDULED' && (
+                      <button
+                        onClick={() => handleOpenOutcomeModal(sess)}
+                        className="btn-primary text-xs py-1.5 px-3 flex items-center space-x-1"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Record Outcome</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

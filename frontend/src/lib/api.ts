@@ -1,5 +1,5 @@
 import {
-  User, StudentProfile, MentorProfile, RecommendedMentor,
+  RoleCode, User, StudentProfile, MentorProfile, RecommendedMentor,
   MentorshipRequest, MentorAllocation, AvailabilitySlot,
   Booking, MentorshipSession, MentorReview, SessionFeedback, NotificationItem,
   PlatformOverviewStats, FunnelReport, Skill, MentorshipDomain,
@@ -70,6 +70,15 @@ class ApiClient {
     }
   }
 
+  /** Unlike getStoredUser this only reads, so it is safe to call while rendering. */
+  public getStoredRole(): RoleCode | null {
+    try {
+      return this.getToken() ? JSON.parse(localStorage.getItem('ac_user') || 'null')?.role ?? null : null;
+    } catch {
+      return null;
+    }
+  }
+
   public setStoredUser(user: User) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('ac_user', JSON.stringify(user));
@@ -93,7 +102,7 @@ class ApiClient {
       headers,
     });
 
-    if (res.status === 401) {
+    if (res.status === 401 && !endpoint.startsWith('/auth/login')) {
       this.clearAuth();
       if (typeof window !== 'undefined' && 
           !window.location.pathname.includes('/login') && 
@@ -109,7 +118,12 @@ class ApiClient {
       let detail = `Request failed with status ${res.status}`;
       try {
         const errJson = await res.json();
-        detail = errJson.detail || detail;
+        // 422 responses carry a list of { loc, msg }, one per invalid field.
+        detail = Array.isArray(errJson.detail)
+          ? errJson.detail
+              .map((e: { loc: (string | number)[]; msg: string }) => `${e.loc.at(-1)}: ${e.msg}`)
+              .join('. ')
+          : errJson.detail || detail;
       } catch {}
       throw new Error(detail);
     }

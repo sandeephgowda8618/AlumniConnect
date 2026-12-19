@@ -42,10 +42,10 @@ export default function Sidebar({ role }: SidebarProps) {
   const links = role === 'ADMINISTRATOR' ? adminLinks : role === 'MENTOR' ? mentorLinks : studentLinks;
 
   return (
-    <aside className="w-64 bg-slate-900 min-h-[calc(100vh-57px)] flex flex-col justify-between py-6 px-4">
+    <aside className="w-16 md:w-64 shrink-0 bg-slate-900 min-h-[calc(100vh-57px)] flex flex-col justify-between py-6 px-2 md:px-4">
       <div className="space-y-6">
         <div>
-          <p className="px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+          <p className="hidden md:block px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             {role} PORTAL
           </p>
           <nav className="mt-3 space-y-1">
@@ -56,14 +56,16 @@ export default function Sidebar({ role }: SidebarProps) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  aria-label={link.label}
+                  title={link.label}
+                  className={`flex items-center justify-center md:justify-start space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-sm'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{link.label}</span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="hidden md:inline">{link.label}</span>
                 </Link>
               );
             })}
@@ -71,7 +73,7 @@ export default function Sidebar({ role }: SidebarProps) {
         </div>
       </div>
 
-      <div className="px-3 py-2 bg-slate-800/60 rounded-xl border border-slate-700/60 text-xs text-slate-400">
+      <div className="hidden md:block px-3 py-2 bg-slate-800/60 rounded-xl border border-slate-700/60 text-xs text-slate-400">
         <div className="flex items-center space-x-2 text-slate-300 font-semibold mb-1">
           <FileText className="w-3.5 h-3.5 text-emerald-400" />
           <span>DBMS Mini-Project</span>

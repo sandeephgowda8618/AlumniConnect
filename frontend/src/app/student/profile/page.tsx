@@ -198,7 +198,7 @@ export default function StudentProfilePage() {
     <div className="flex-1 flex">
       <Sidebar role="STUDENT" />
 
-      <main className="flex-1 p-8 overflow-y-auto max-w-4xl">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-4xl">
         <div className="pb-6 border-b border-slate-200">
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
             <User className="w-6 h-6 text-emerald-600" />
