@@ -8,18 +8,17 @@
 
 ## 1. Automated Continuous Integration (GitHub Actions)
 
-The repository includes a production-grade GitHub Actions workflow (`.github/workflows/ci.yml`) configured to run on every push and pull request targeting `main` or `master`.
-
-| Checkpoint | Command / Action | Validation Criteria | Status |
-| :--- | :--- | :--- | :--- |
-| **Code Linting (Backend)** | `flake8 backend/app` | 0 syntax errors, max complexity < 15, PEP8 line length compliant | **Configured** |
-| **Type & Linting (Frontend)** | `npm run lint` | ESLint rules satisfied across all 20 Next.js routes | **Configured** |
-| **Security Audit (Python)** | `pip-audit` | Zero critical known CVEs in backend dependencies | **Configured** |
-| **Security Audit (Node.js)** | `npm audit --audit-level=high` | Zero high/critical known CVEs in frontend packages | **Configured** |
-| **Unit & Workflow Tests** | `pytest tests/ -v --cov=app` | 100% test pass rate across authentication, RBAC, workflows, and concurrency | **Configured** |
-| **Next.js Production Build** | `npm run build` | Clean compilation of all static and server pages without build errors | **Configured** |
-| **Container Build (Backend)** | `docker build -t alumniconnect-backend ./backend` | Multi-stage image builds successfully; non-root user verification | **Configured** |
-| **Container Build (Frontend)** | `docker build -t alumniconnect-frontend ./frontend` | Standalone optimized Next.js container builds successfully | **Configured** |
+| Check | Where | Passes when |
+| :--- | :--- | :--- |
+| Conventional commits | `ci.yml` / commits | The PR title and every commit follow the format |
+| Backend quality | `ci.yml` / backend-quality | Ruff, mypy, Bandit and pip-audit are clean |
+| Backend tests | `ci.yml` / backend-tests | All tests pass; 70% coverage overall, 85% on each critical module |
+| Migrations and API contract | `ci.yml` / contracts | Released migrations are unchanged, the previous version's database upgrades, and the API has no breaking change |
+| Frontend quality | `ci.yml` / frontend-quality | ESLint, TypeScript, unit tests and `npm audit` are clean |
+| Browser tests | `ci.yml` / browser-tests | Playwright passes against the real stack |
+| Images | `docker-build.yml` / build-scan | Both build, with no fixable high or critical vulnerability |
+| Running stack | `docker-build.yml` / smoke | Compose starts healthy, sign-in works through the frontend, and a backup restores identically |
+| Load and ZAP | `scheduled-checks.yml` | Weekly or on request: the testing plan's response times hold, and ZAP finds nothing high-risk |
 
 ---
 
@@ -28,8 +27,7 @@ The repository includes a production-grade GitHub Actions workflow (`.github/wor
 Prior to cutting a production release tag and promoting containers to production orchestration:
 
 - [x] **Relational Schema Migrations Tested**:
-  * `backend/app/db/schema.sql` creates all 25 normalized tables without syntax or constraint errors.
-  * Views (`views.sql`), stored procedures (`procedures.sql`), and triggers (`triggers.sql`) compile on fresh MySQL 8.x.
+  * `python -m app.db.migrate` creates or upgrades the schema, views, procedures and triggers. `schema.sql` and the other SQL files are reference copies; `tests/test_migrations.py` proves they match.
 - [x] **Deterministic Seeding Verified**:
   * `backend/scripts/seed_demo_data.py` completes idempotently across all 19 accounts, 27 slots, 12 sessions, and reviews.
 - [x] **P0 Concurrency Row-Locking Enforced**:
@@ -46,7 +44,7 @@ Prior to cutting a production release tag and promoting containers to production
   * Dockerfiles execute as non-root users (`appuser` with UID 1000 / `nextjs` with UID 1001).
   * `docker-compose.yml` utilizes non-root database credentials and environment variable overrides.
 - [x] **Live Health Monitoring Endpoint**:
-  * `GET /health` and `GET /api/v1/health` actively verify MySQL (`SELECT 1`), Redis ping, and Neo4j connectivity.
+  * `GET /health/live` reports that the process runs. `GET /health/ready` checks MySQL and its schema revision, Redis, Neo4j and the outbox.
 - [x] **Frontend Discovery Onboarding Flow**:
   * Mentor discovery setup banner is automatically suppressed if the student has any skills configured in the DB.
   * Target Career Goal dropdown maps directly to platform domain catalogues.
@@ -64,27 +62,5 @@ docker-compose up -d
 curl http://localhost:8000/health
 ```
 
-### Staging Deployment Execution
-```bash
-# 1. Initialize Relational Schema on Managed MySQL
-mysql -h $MYSQL_HOST -u $MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE < backend/app/db/schema.sql
-mysql -h $MYSQL_HOST -u $MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE < backend/app/db/views.sql
-mysql -h $MYSQL_HOST -u $MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE < backend/app/db/procedures.sql
-mysql -h $MYSQL_HOST -u $MYSQL_USER -p$MYSQL_PASSWORD $MYSQL_DATABASE < backend/app/db/triggers.sql
-
-# 2. Seed Initial Demo Accounts & Relational Catalogues
-cd backend && python -m scripts.seed_demo_data
-
-# 3. Execute End-to-End Test Suite Verification
-python -m pytest tests/ -v
-```
-
----
-
-## 4. Rollback Strategy
-
-In the event of an anomaly during production deployment:
-1. **Application Rollback**: Revert container images to the previous stable release tag via Docker Compose or Kubernetes deployment manifest.
-2. **Database Rollback**: Point the application to the pre-deployment transactional point-in-time snapshot. All schema changes maintain backward compatibility with previous minor versions.
-3. **Cache Purge**: Execute `FLUSHDB` or targeted pattern deletion `redis-cli KEYS "ac:*" | xargs redis-cli DEL` to ensure stale caches are immediately cleared.
-
+### Deployment, rollback and recovery
+See [Operations_Runbook.md](Operations_Runbook.md).
