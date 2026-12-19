@@ -16,6 +16,11 @@ updates:
     groups:
       frontend-dependencies:
         patterns: ["*"]
+    # Major versions need migration work (Tailwind 4) or wait for eslint-config-next (TypeScript 7),
+    # and one of them blocks the whole group. Upgrade them by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
