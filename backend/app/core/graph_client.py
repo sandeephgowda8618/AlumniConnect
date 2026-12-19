@@ -8,12 +8,30 @@ to guarantee that graph traversal and relationship-based candidate discovery alw
 """
 
 import logging
+import threading
+import time
 from typing import Any, Dict, List, Optional
+
 import networkx as nx
+from neo4j import GraphDatabase
+from neo4j.exceptions import (
+    DriverError,
+    Neo4jError,
+    ServiceUnavailable,
+    SessionExpired,
+    TransientError,
+)
 
 from app.core.config import settings
 
 logger = logging.getLogger("alumniconnect.graph")
+
+
+# Edges owned by a profile. A projection replaces them all, so replays and late events are safe.
+PROFILE_EDGES = {
+    "Student": ("HAS_SKILL", "INTERESTED_IN", "BELONGS_TO", "MENTORED_BY"),
+    "Mentor": ("HAS_SKILL", "SPECIALIZES_IN", "BELONGS_TO", "WORKS_AT"),
+}
 
 
 class InMemoryGraphEngine:
@@ -154,31 +172,11 @@ class InMemoryGraphEngine:
         if self.g.has_node(s_node) and self.g.has_node(m_node):
             self.g.add_edge(s_node, m_node, type="MENTORED_BY", allocationId=allocation_id)
 
-    def remove_student_skill(self, student_id: int, skill_id: int):
-        self.g.remove_edge(f"Student:{student_id}", f"Skill:{skill_id}") if self.g.has_edge(
-            f"Student:{student_id}", f"Skill:{skill_id}"
-        ) else None
-
-    def remove_student_domain_interest(self, student_id: int, domain_id: int):
-        self.g.remove_edge(f"Student:{student_id}", f"Domain:{domain_id}") if self.g.has_edge(
-            f"Student:{student_id}", f"Domain:{domain_id}"
-        ) else None
-
-    def remove_mentor_skill(self, mentor_id: int, skill_id: int):
-        self.g.remove_edge(f"Mentor:{mentor_id}", f"Skill:{skill_id}") if self.g.has_edge(
-            f"Mentor:{mentor_id}", f"Skill:{skill_id}"
-        ) else None
-
-    def remove_mentor_domain_expertise(self, mentor_id: int, domain_id: int):
-        self.g.remove_edge(f"Mentor:{mentor_id}", f"Domain:{domain_id}") if self.g.has_edge(
-            f"Mentor:{mentor_id}", f"Domain:{domain_id}"
-        ) else None
-
-    def clear_student_profile_relationships(self, student_id: int):
-        node = f"Student:{student_id}"
+    def clear_profile_relationships(self, label: str, user_id: int):
+        node = f"{label}:{user_id}"
         if self.g.has_node(node):
             for _, target, data in list(self.g.out_edges(node, data=True)):
-                if data.get("type") in ("HAS_SKILL", "INTERESTED_IN"):
+                if data.get("type") in PROFILE_EDGES[label]:
                     self.g.remove_edge(node, target)
 
     # --- Core Cypher Traversal Equivalents (Neo4j Graph Design §10) ---
@@ -276,37 +274,66 @@ class InMemoryGraphEngine:
         return mentors
 
 
+class GraphUnavailable(RuntimeError):
+    """Neo4j is configured but a projection write could not be delivered."""
+
+
 class GraphManager:
-    """Manages Neo4j driver connection with transparent fallback to in-memory graph."""
+    """Owns the Neo4j driver, reconnecting after an outage.
+
+    Reads fall back to the in-process graph. Writes raise GraphUnavailable, so the outbox
+    worker keeps the event and tries again instead of losing it.
+    """
+
+    RETRY_SECONDS = 10.0
 
     def __init__(self):
         self._driver = None
         self._is_live = False
-        self.engine = InMemoryGraphEngine()
-        self._init_connection()
-
-    def _init_connection(self):
-        try:
-            from neo4j import GraphDatabase
-
-            driver = GraphDatabase.driver(
-                settings.NEO4J_URI,
-                auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD),
-                connection_timeout=1.0,
-            )
-            driver.verify_connectivity()
-            self._driver = driver
-            self._is_live = True
+        self._next_attempt = 0.0
+        self._lock = threading.Lock()
+        self.engine: InMemoryGraphEngine = InMemoryGraphEngine()
+        if settings.NEO4J_ENABLED:
             self.engine = Neo4jGraphEngine(self)
-            logger.info("Connected successfully to Neo4j database.")
-        except Exception as e:
-            logger.warning(f"Neo4j unavailable ({e}). Using resilient in-memory graph engine.")
-            self._driver = None
-            self._is_live = False
+            self._connect()
+
+    def _connect(self) -> bool:
+        try:
+            if self._driver is None:
+                self._driver = GraphDatabase.driver(
+                    settings.NEO4J_URI,
+                    auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD),
+                    connection_timeout=2.0,
+                    max_transaction_retry_time=2.0,
+                    notifications_min_severity="WARNING",
+                )
+            self._driver.verify_connectivity()
+        except (Neo4jError, DriverError) as error:
+            self._mark_down(error)
+            return False
+        self._is_live = True
+        logger.info("Connected to Neo4j")
+        return True
+
+    def _mark_down(self, error: Exception) -> None:
+        logger.warning("Neo4j unavailable (%s)", type(error).__name__)
+        self._is_live = False
+        self._next_attempt = time.monotonic() + self.RETRY_SECONDS
 
     @property
     def is_live(self) -> bool:
-        return self._is_live and self._driver is not None
+        if self._is_live or not settings.NEO4J_ENABLED:
+            return self._is_live
+        if time.monotonic() < self._next_attempt or not self._lock.acquire(blocking=False):
+            return False
+        try:
+            return self._connect()
+        finally:
+            self._lock.release()
+
+    def ping(self) -> bool:
+        """Contact the server now instead of trusting the last known state."""
+        return self._execute_remote("RETURN 1 AS ok") == [{"ok": 1}]
 
     def execute_query(
         self, query: str, parameters: Optional[Dict[str, Any]] = None
@@ -317,15 +344,14 @@ class GraphManager:
     def _execute_remote(
         self, query: str, parameters: Optional[Dict[str, Any]] = None
     ) -> Optional[List[Dict[str, Any]]]:
-        if not self._is_live or self._driver is None:
+        """Run a query, or return None if the server cannot be reached."""
+        if not self.is_live or self._driver is None:
             return None
         try:
             with self._driver.session() as session:
-                result = session.run(query, parameters or {})
-                return [record.data() for record in result]
-        except Exception as error:
-            logger.error("Neo4j query execution failed (%s). Falling back to local graph.", error)
-            self._is_live = False
+                return [record.data() for record in session.run(query, parameters or {})]
+        except (ServiceUnavailable, SessionExpired, TransientError, DriverError) as error:
+            self._mark_down(error)
             return None
 
 
@@ -339,7 +365,8 @@ class Neo4jGraphEngine(InMemoryGraphEngine):
         self.manager = manager
 
     def _write(self, query: str, parameters: Dict[str, Any]) -> None:
-        self.manager._execute_remote(query, {**parameters, "app": self.APP})
+        if self.manager._execute_remote(query, {**parameters, "app": self.APP}) is None:
+            raise GraphUnavailable("Neo4j is unavailable; the projection change was not applied")
 
     def clear(self):
         super().clear()
@@ -481,44 +508,14 @@ class Neo4jGraphEngine(InMemoryGraphEngine):
             {"student": student_id, "mentor": mentor_id, "allocation": allocation_id},
         )
 
-    def _remove_edge(self, left: str, right: str, left_id: int, right_id: int, relationship: str):
-        left_node, left_key = left.split(":")
-        right_node, right_key = right.split(":")
-        self.g.remove_edge(left, right) if self.g.has_edge(left, right) else None
+    def clear_profile_relationships(self, label: str, user_id: int):
+        super().clear_profile_relationships(label, user_id)
+        if label not in PROFILE_EDGES:
+            raise ValueError(f"Unknown profile label {label}")
         self._write(
-            f"MATCH (a:{left_node} {{{left_key}:$left}})-[r:{relationship}]->(b:{right_node} {{{right_key}:$right}}) DELETE r",
-            {"left": left_id, "right": right_id},
-        )
-
-    def remove_student_skill(self, student_id: int, skill_id: int):
-        self._remove_edge(
-            f"Student:{student_id}", f"Skill:{skill_id}", student_id, skill_id, "HAS_SKILL"
-        )
-
-    def remove_student_domain_interest(self, student_id: int, domain_id: int):
-        self._remove_edge(
-            f"Student:{student_id}", f"Domain:{domain_id}", student_id, domain_id, "INTERESTED_IN"
-        )
-
-    def remove_mentor_skill(self, mentor_id: int, skill_id: int):
-        self._remove_edge(
-            f"Mentor:{mentor_id}", f"Skill:{skill_id}", mentor_id, skill_id, "HAS_SKILL"
-        )
-
-    def remove_mentor_domain_expertise(self, mentor_id: int, domain_id: int):
-        self._remove_edge(
-            f"Mentor:{mentor_id}", f"Domain:{domain_id}", mentor_id, domain_id, "SPECIALIZES_IN"
-        )
-
-    def clear_student_profile_relationships(self, student_id: int):
-        node = f"Student:{student_id}"
-        if self.g.has_node(node):
-            for _, target, data in list(self.g.out_edges(node, data=True)):
-                if data.get("type") in ("HAS_SKILL", "INTERESTED_IN"):
-                    self.g.remove_edge(node, target)
-        self._write(
-            "MATCH (s:Student {studentId:$student, application:$app})-[r:HAS_SKILL|INTERESTED_IN]->() DELETE r",
-            {"student": student_id},
+            f"MATCH (p:{label} {{{label.lower()}Id:$id, application:$app}})"
+            f"-[r:{'|'.join(PROFILE_EDGES[label])}]->() DELETE r",
+            {"id": user_id},
         )
 
     def find_shared_skill_candidates(self, student_id: int) -> List[Dict[str, Any]]:

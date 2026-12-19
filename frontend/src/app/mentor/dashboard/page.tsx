@@ -40,7 +40,7 @@ export default function MentorDashboard() {
     <div className="flex-1 flex">
       <Sidebar role="MENTOR" />
 
-      <main className="flex-1 p-8 overflow-y-auto max-w-7xl">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">

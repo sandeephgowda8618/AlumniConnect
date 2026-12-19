@@ -39,8 +39,11 @@ class RecommendationService:
         filters = filters or {}
 
         # 1. Check Redis Cache
+        cache_key = CacheService.recommendation_key(
+            student_user_id, filters, limit, CacheService.recommendation_epoch()
+        )
         if not skip_cache:
-            cached = CacheService.get_cached_recommendations(student_user_id, filters)
+            cached = CacheService.get_recommendations(cache_key)
             if cached is not None:
                 return {
                     "run_id": None,
@@ -249,8 +252,15 @@ class RecommendationService:
             }
             eligible_candidates.append(candidate_dict)
 
-        # 7. Sort by Overall Score descending
-        eligible_candidates.sort(key=lambda x: x["overall_score"], reverse=True)
+        # 7. Rank (§14.2): total, domain, then skill score, with mentor ID as a stable tie-break
+        eligible_candidates.sort(
+            key=lambda c: (
+                -c["overall_score"],
+                -c["domain_score"],
+                -c["skill_score"],
+                c["mentor_user_id"],
+            )
+        )
 
         # Assign rank positions
         for idx, cand in enumerate(eligible_candidates, 1):
@@ -274,7 +284,7 @@ class RecommendationService:
             run_id = 0
 
         # 9. Cache in Redis
-        CacheService.set_cached_recommendations(student_user_id, filters, top_candidates, ttl=300)
+        CacheService.set_recommendations(cache_key, top_candidates)
 
         return {
             "run_id": run_id,

@@ -1,7 +1,10 @@
 """AlumniConnect Pydantic Schemas for Student & Mentor Profiles, Skills, and Domains"""
 
-from typing import List, Optional
-from pydantic import BaseModel
+from typing import List, Literal, Optional
+from pydantic import ConfigDict, BaseModel, Field
+
+
+Level = Literal["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"]
 
 
 class SkillOut(BaseModel):
@@ -10,8 +13,7 @@ class SkillOut(BaseModel):
     category: Optional[str] = None
     description: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MentorshipDomainOut(BaseModel):
@@ -19,8 +21,7 @@ class MentorshipDomainOut(BaseModel):
     domain_name: str
     description: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DepartmentOut(BaseModel):
@@ -29,8 +30,7 @@ class DepartmentOut(BaseModel):
     department_name: str
     institution_name: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CompanyOut(BaseModel):
@@ -39,8 +39,7 @@ class CompanyOut(BaseModel):
     website_url: Optional[str] = None
     industry: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudentSkillItem(BaseModel):
@@ -49,8 +48,7 @@ class StudentSkillItem(BaseModel):
     proficiency_level: str
     years_experience: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudentDomainInterestItem(BaseModel):
@@ -59,8 +57,7 @@ class StudentDomainInterestItem(BaseModel):
     priority_order: int
     interest_notes: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudentProfileOut(BaseModel):
@@ -78,38 +75,37 @@ class StudentProfileOut(BaseModel):
     skills: List[StudentSkillItem] = []
     domain_interests: List[StudentDomainInterestItem] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudentProfileUpdate(BaseModel):
-    programme: Optional[str] = None
-    expected_graduation_year: Optional[int] = None
+    programme: Optional[str] = Field(None, min_length=1, max_length=120)
+    expected_graduation_year: Optional[int] = Field(None, ge=1950, le=2100)
     career_goal: Optional[str] = None
     bio: Optional[str] = None
 
 
 class StudentSkillAdd(BaseModel):
     skill_id: int
-    proficiency_level: str
-    years_experience: Optional[float] = 0.0
+    proficiency_level: Level
+    years_experience: Optional[float] = Field(0.0, ge=0, le=80)
 
 
 class StudentDomainAdd(BaseModel):
     domain_id: int
-    priority_order: int
+    priority_order: int = Field(ge=1, le=100)
     interest_notes: Optional[str] = None
 
 
 class StudentSkillInput(BaseModel):
     skill_id: int
-    proficiency_level: str = "INTERMEDIATE"
-    years_experience: Optional[float] = 0.0
+    proficiency_level: Level = "INTERMEDIATE"
+    years_experience: Optional[float] = Field(0.0, ge=0, le=80)
 
 
 class StudentDomainInput(BaseModel):
     domain_id: int
-    priority_order: int = 1
+    priority_order: int = Field(1, ge=1, le=100)
     interest_notes: Optional[str] = None
 
 
@@ -124,8 +120,7 @@ class MentorSkillItem(BaseModel):
     proficiency_level: str
     years_experience: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MentorDomainExpertiseItem(BaseModel):
@@ -135,8 +130,7 @@ class MentorDomainExpertiseItem(BaseModel):
     years_experience: Optional[float] = None
     is_primary: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MentorProfileOut(BaseModel):
@@ -159,27 +153,26 @@ class MentorProfileOut(BaseModel):
     average_rating: Optional[float] = None
     review_count: Optional[int] = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MentorProfileUpdate(BaseModel):
-    job_title: Optional[str] = None
+    job_title: Optional[str] = Field(None, min_length=1, max_length=120)
     current_company_id: Optional[int] = None
-    years_experience: Optional[float] = None
-    max_active_mentees: Optional[int] = None
+    years_experience: Optional[float] = Field(None, ge=0, le=80)
+    max_active_mentees: Optional[int] = Field(None, ge=0, le=100)
     accepting_requests: Optional[bool] = None
     professional_summary: Optional[str] = None
 
 
 class MentorSkillAdd(BaseModel):
     skill_id: int
-    proficiency_level: str
-    years_experience: Optional[float] = 0.0
+    proficiency_level: Level
+    years_experience: Optional[float] = Field(0.0, ge=0, le=80)
 
 
 class MentorDomainAdd(BaseModel):
     domain_id: int
-    expertise_level: str
-    years_experience: Optional[float] = 0.0
+    expertise_level: Level
+    years_experience: Optional[float] = Field(0.0, ge=0, le=80)
     is_primary: bool = False

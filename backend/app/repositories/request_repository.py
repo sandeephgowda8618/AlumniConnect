@@ -25,8 +25,16 @@ class RequestRepository:
             .filter(MentorshipRequest.request_id == request_id)
         )
         if lock:
-            query = query.with_for_update()
+            # Only this table's row: the joined rows have their own place in the lock order.
+            query = query.with_for_update(of=MentorshipRequest).populate_existing()
         return query.first()
+
+    def get_by_idempotency_key(self, idempotency_key: str) -> Optional[MentorshipRequest]:
+        return (
+            self.db.query(MentorshipRequest)
+            .filter(MentorshipRequest.idempotency_key == idempotency_key)
+            .first()
+        )
 
     def find_pending_request(
         self, student_user_id: int, mentor_user_id: int, domain_id: int

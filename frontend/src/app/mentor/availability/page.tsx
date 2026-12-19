@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Sidebar from '@/components/Sidebar';
+import { format } from 'date-fns';
 import { Calendar, Plus, Clock, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { AvailabilitySlot } from '@/types';
@@ -33,8 +34,9 @@ export default function MentorAvailabilityPage() {
     const tmrwEnd = new Date(tmrw);
     tmrwEnd.setMinutes(tmrwEnd.getMinutes() + 45);
 
-    setStartsAt(tmrw.toISOString().slice(0, 16));
-    setEndsAt(tmrwEnd.toISOString().slice(0, 16));
+    // datetime-local inputs hold local time, so toISOString() (UTC) would be wrong here.
+    setStartsAt(format(tmrw, "yyyy-MM-dd'T'HH:mm"));
+    setEndsAt(format(tmrwEnd, "yyyy-MM-dd'T'HH:mm"));
   }, []);
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -75,7 +77,7 @@ export default function MentorAvailabilityPage() {
     <div className="flex-1 flex">
       <Sidebar role="MENTOR" />
 
-      <main className="flex-1 p-8 overflow-y-auto max-w-7xl">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
         <div className="pb-6 border-b border-slate-200">
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
             <Calendar className="w-6 h-6 text-emerald-600" />

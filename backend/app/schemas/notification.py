@@ -1,8 +1,8 @@
 """AlumniConnect Pydantic Schemas for In-App Notifications"""
 
-from datetime import datetime
+from app.core.clock import UtcDatetime
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import ConfigDict, BaseModel
 
 
 class NotificationOut(BaseModel):
@@ -10,9 +10,8 @@ class NotificationOut(BaseModel):
     recipient_user_id: int
     title: str
     body: str
-    created_at: datetime
-    read_at: Optional[datetime] = None
+    created_at: UtcDatetime
+    read_at: Optional[UtcDatetime] = None
     is_read: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

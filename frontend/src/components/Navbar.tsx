@@ -167,7 +167,7 @@ export default function Navbar() {
 
             {/* User Pill */}
             <div className="flex items-center space-x-3 pl-2 border-l border-slate-200">
-              <div className="flex flex-col text-right">
+              <div className="hidden sm:flex flex-col text-right">
                 <span className="text-sm font-semibold text-slate-800">{user.display_name}</span>
                 <span className="text-xs font-medium text-emerald-700 capitalize">{user.role.toLowerCase()}</span>
               </div>

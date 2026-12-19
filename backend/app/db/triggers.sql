@@ -94,5 +94,64 @@ BEGIN
     END IF;
 END$$
 
+-- Guards from Relational Design Specification 10.5 and 10.6
+DROP TRIGGER IF EXISTS trg_feedback_participant_guard$$
+CREATE TRIGGER trg_feedback_participant_guard
+BEFORE INSERT ON session_feedback
+FOR EACH ROW
+BEGIN
+  DECLARE v_student BIGINT UNSIGNED DEFAULT NULL;
+  DECLARE v_mentor BIGINT UNSIGNED DEFAULT NULL;
+  DECLARE v_status VARCHAR(20) DEFAULT NULL;
+ 
+  SELECT mr.student_user_id, mr.mentor_user_id, ms.session_status
+    INTO v_student, v_mentor, v_status
+  FROM mentorship_session ms
+  JOIN booking b ON b.booking_id = ms.booking_id
+  JOIN mentor_allocation ma ON ma.allocation_id = b.allocation_id
+  JOIN mentorship_request mr ON mr.request_id = ma.request_id
+  WHERE ms.session_id = NEW.session_id;
+ 
+  IF v_status IS NULL OR v_status <> 'COMPLETED' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Feedback requires a completed session';
+  END IF;
+ 
+  IF NEW.submitted_by_user_id NOT IN (v_student, v_mentor) THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Only a session participant may submit feedback';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_allocation_status_guard$$
+CREATE TRIGGER trg_allocation_status_guard
+BEFORE UPDATE ON mentor_allocation
+FOR EACH ROW
+BEGIN
+  IF OLD.allocation_status <> NEW.allocation_status THEN
+    IF OLD.allocation_status <> 'ACTIVE' OR NEW.allocation_status <> 'ENDED' THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Allocation can transition only from ACTIVE to ENDED';
+    END IF;
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_booking_status_guard$$
+CREATE TRIGGER trg_booking_status_guard
+BEFORE UPDATE ON booking
+FOR EACH ROW
+BEGIN
+  IF OLD.booking_status <> NEW.booking_status THEN
+    IF OLD.booking_status <> 'CONFIRMED' OR NEW.booking_status <> 'CANCELLED' THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Booking can transition only from CONFIRMED to CANCELLED';
+    END IF;
+  END IF;
+  IF NEW.booking_status = 'CANCELLED' AND NEW.cancelled_at IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Cancelled booking requires cancelled_at';
+  END IF;
+END$$
+
 DELIMITER ;
 

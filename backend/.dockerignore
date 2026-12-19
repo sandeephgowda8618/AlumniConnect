@@ -12,7 +12,5 @@ __pycache__
 coverage.xml
 htmlcov
 reports
-tests
-scripts
 *.log
 .DS_Store

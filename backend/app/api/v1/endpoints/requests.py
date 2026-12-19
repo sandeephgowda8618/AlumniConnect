@@ -1,7 +1,7 @@
 """AlumniConnect Mentorship Requests Endpoints"""
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -32,18 +32,15 @@ def submit_request(
 ):
     """Student submits a targeted mentorship request to an alumni mentor."""
     service = RequestService(db)
-    try:
-        req = service.submit_request(
-            student_user_id=current_user.user_id,
-            mentor_user_id=request_data.mentor_user_id,
-            domain_id=request_data.domain_id,
-            request_message=request_data.request_message,
-            career_goal=request_data.career_goal_snapshot,
-            idempotency_key=request_data.idempotency_key,
-        )
-        return _format_request_out(req)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    req = service.submit_request(
+        student_user_id=current_user.user_id,
+        mentor_user_id=request_data.mentor_user_id,
+        domain_id=request_data.domain_id,
+        request_message=request_data.request_message,
+        career_goal=request_data.career_goal_snapshot,
+        idempotency_key=request_data.idempotency_key,
+    )
+    return _format_request_out(req)
 
 
 @router.get("/student", response_model=List[MentorshipRequestOut])
@@ -84,26 +81,21 @@ def accept_request(
 ):
     """Mentor accepts a PENDING request, atomically creating an active allocation (SP01)."""
     service = RequestService(db)
-    try:
-        alloc = service.accept_request(request_id=request_id, actor_user_id=current_user.user_id)
-        req = alloc.request
-        return {
-            "allocation_id": alloc.allocation_id,
-            "request_id": alloc.request_id,
-            "student_user_id": req.student_user_id,
-            "student_name": req.student.user.display_name
-            if req.student and req.student.user
-            else "",
-            "mentor_user_id": req.mentor_user_id,
-            "mentor_name": req.mentor.user.display_name if req.mentor and req.mentor.user else "",
-            "domain_name": req.domain.domain_name if req.domain else "",
-            "allocation_status": alloc.allocation_status,
-            "allocated_at": alloc.allocated_at,
-            "ended_at": alloc.ended_at,
-            "termination_reason": alloc.termination_reason,
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    alloc = service.accept_request(request_id=request_id, actor_user_id=current_user.user_id)
+    req = alloc.request
+    return {
+        "allocation_id": alloc.allocation_id,
+        "request_id": alloc.request_id,
+        "student_user_id": req.student_user_id,
+        "student_name": req.student.user.display_name if req.student and req.student.user else "",
+        "mentor_user_id": req.mentor_user_id,
+        "mentor_name": req.mentor.user.display_name if req.mentor and req.mentor.user else "",
+        "domain_name": req.domain.domain_name if req.domain else "",
+        "allocation_status": alloc.allocation_status,
+        "allocated_at": alloc.allocated_at,
+        "ended_at": alloc.ended_at,
+        "termination_reason": alloc.termination_reason,
+    }
 
 
 @router.post("/{request_id}/reject", response_model=MentorshipRequestOut)
@@ -115,15 +107,12 @@ def reject_request(
 ):
     """Mentor declines a pending request and records an optional decision reason."""
     service = RequestService(db)
-    try:
-        req = service.reject_request(
-            request_id=request_id,
-            actor_user_id=current_user.user_id,
-            reason=decision.decision_reason,
-        )
-        return _format_request_out(req)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    req = service.reject_request(
+        request_id=request_id,
+        actor_user_id=current_user.user_id,
+        reason=decision.decision_reason,
+    )
+    return _format_request_out(req)
 
 
 @router.post("/{request_id}/cancel", response_model=MentorshipRequestOut)
@@ -134,11 +123,8 @@ def cancel_request(
 ):
     """Student cancels their pending mentorship request."""
     service = RequestService(db)
-    try:
-        req = service.cancel_request(request_id=request_id, actor_user_id=current_user.user_id)
-        return _format_request_out(req)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    req = service.cancel_request(request_id=request_id, actor_user_id=current_user.user_id)
+    return _format_request_out(req)
 
 
 def _format_request_out(r) -> dict:

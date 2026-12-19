@@ -43,7 +43,8 @@ class SessionRepository:
             .filter(MentorshipSession.session_id == session_id)
         )
         if lock:
-            query = query.with_for_update()
+            # Only this table's row: the joined rows have their own place in the lock order.
+            query = query.with_for_update(of=MentorshipSession).populate_existing()
         return query.first()
 
     def get_by_booking_id(self, booking_id: int) -> Optional[MentorshipSession]:
@@ -79,7 +80,7 @@ class SessionRepository:
         next_steps: Optional[str] = None,
         preparation_rec: Optional[str] = None,
     ) -> Optional[MentorshipSession]:
-        sess = self.get_by_id(session_id, lock=True)
+        sess = self.get_by_id(session_id)
         if not sess:
             return None
         sess.session_status = new_status

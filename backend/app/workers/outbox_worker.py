@@ -1,54 +1,104 @@
-"""AlumniConnect Background Outbox Worker
-Polls and claims pending transactional events from `notification_outbox`,
-fans out user inbox notifications, synchronizes graph projections into Neo4j,
-invalidates Redis caches, and handles safe retries.
+"""AlumniConnect Outbox Worker
+
+Delivers events that business transactions wrote to ``notification_outbox``: inbox
+notifications, Neo4j projection and cache invalidation.
+
+Delivery is at least once, and every effect is safe to repeat. Several workers can run
+together: each claims its own rows with FOR UPDATE SKIP LOCKED in a short transaction
+(Relational Design Specification 10.13). A claim is a lease, so events held by a worker
+that died are picked up again when the lease runs out.
+
+Run continuously with ``python -m app.workers.outbox_worker``, or once with ``--once``.
 """
 
-import time
+import argparse
 import logging
-from typing import Dict, Any
-from sqlalchemy.orm import Session
-from app.core.database import SessionLocal
+import signal
+import tempfile
+import threading
+from pathlib import Path
+from typing import Any, Dict
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import settings
+from app.core.database import SessionLocal, engine
+from app.core.graph_client import GraphUnavailable
+from app.db.migrate import assert_schema_current
+from app.models.entities import NotificationOutbox
 from app.repositories.notification_repository import NotificationRepository
 from app.services.cache_service import CacheService
-from app.core.graph_client import graph_client
-from app.models.entities import NotificationOutbox
+from app.services.projection_service import project_user
 
 logger = logging.getLogger("alumniconnect.worker")
 
+# Touched after every successful look at the outbox; the container health check reads its age.
+HEARTBEAT = Path(tempfile.gettempdir()) / "outbox-worker.alive"
+
+PROJECTED_USERS = {
+    "MENTORSHIP_REQUEST_ACCEPTED": ("student_user_id", "mentor_user_id"),
+    "PROFILE_CHANGED": ("user_id",),
+}
+CHANGES_MENTOR_CARD = {"MENTOR_REVIEW_SUBMITTED", "MENTORSHIP_REQUEST_ACCEPTED"}
+
+
+class UnsupportedEvent(ValueError):
+    """No handler exists. Reported as a failure so that it is noticed, never marked SENT."""
+
 
 class OutboxWorker:
-    def __init__(self, poll_interval: float = 2.0):
-        self.poll_interval = poll_interval
-        self._running = False
+    def __init__(self, poll_interval: float | None = None):
+        self.poll_interval = poll_interval or settings.OUTBOX_POLL_INTERVAL_SECONDS
+        self._stop = threading.Event()
 
-    def process_pending_events(self, batch_size: int = 20) -> int:
-        """Processes a batch of pending outbox events."""
-        db: Session = SessionLocal()
-        processed_count = 0
-        try:
-            repo = NotificationRepository(db)
-            events = repo.get_pending_outbox_events(limit=batch_size)
-
-            for event in events:
-                try:
-                    self._dispatch_event(db, repo, event)
-                    repo.mark_outbox_delivered(event.outbox_id)
-                    processed_count += 1
-                except Exception as e:
-                    logger.error(f"Failed to process outbox event {event.outbox_id} ({e})")
-                    repo.mark_outbox_failed(event.outbox_id, str(e))
-
+    def process_pending_events(self, batch_size: int | None = None) -> int:
+        """Claim one batch and deliver each event in its own transaction."""
+        with SessionLocal() as db:
+            claimed = NotificationRepository(db).claim_outbox_events(
+                limit=batch_size or settings.OUTBOX_BATCH_SIZE,
+                lease_seconds=settings.OUTBOX_LEASE_SECONDS,
+            )
             db.commit()
-        except Exception as e:
-            db.rollback()
-            logger.error(f"Outbox worker batch error: {e}")
-        finally:
-            db.close()
+        return sum(self._deliver(outbox_id) for outbox_id in claimed)
 
-        return processed_count
+    def _deliver(self, outbox_id: int) -> bool:
+        with SessionLocal() as db:
+            repo = NotificationRepository(db)
+            event = repo.lock_claimed_event(outbox_id)
+            if event is None:
+                return False  # another worker took it over after the lease ran out
+            try:
+                self._notify(repo, event)
+                # Keep the notification even if the graph has to wait for Neo4j.
+                db.commit()
+                self._project(db, event)
+                repo.mark_outbox_delivered(outbox_id)
+                db.commit()
+                return True
+            except GraphUnavailable as error:
+                # An outage is not the event's fault, so it does not use up its retries.
+                db.rollback()
+                repo.postpone_outbox_event(outbox_id, str(error))
+                db.commit()
+                logger.warning("Event %s postponed: %s", outbox_id, error)
+            except Exception as error:
+                db.rollback()
+                status = repo.mark_outbox_failed(outbox_id, f"{type(error).__name__}: {error}")
+                db.commit()
+                logger.exception("Event %s failed and is now %s", outbox_id, status)
+            return False
 
-    def _dispatch_event(self, db: Session, repo: NotificationRepository, event: NotificationOutbox):
+    def _project(self, db, event: NotificationOutbox) -> None:
+        payload: Dict[str, Any] = event.payload_json or {}
+        for field in PROJECTED_USERS.get(event.event_type, ()):
+            if payload.get(field):
+                project_user(db, payload[field])
+        if event.event_type in CHANGES_MENTOR_CARD and payload.get("mentor_user_id"):
+            CacheService.invalidate_mentor_profile(payload["mentor_user_id"])
+            CacheService.invalidate_all_recommendations()
+
+    def _notify(self, repo: NotificationRepository, event: NotificationOutbox) -> None:
+        """Add inbox rows. One per event and recipient, so a redelivery adds nothing."""
         payload: Dict[str, Any] = event.payload_json or {}
         event_type = event.event_type
 
@@ -65,8 +115,6 @@ class OutboxWorker:
 
         elif event_type == "MENTORSHIP_REQUEST_ACCEPTED":
             student_id = payload.get("student_user_id")
-            mentor_id = payload.get("mentor_user_id")
-            alloc_id = payload.get("allocation_id", 0)
             if student_id:
                 repo.create_notification(
                     recipient_user_id=student_id,
@@ -74,9 +122,6 @@ class OutboxWorker:
                     title="Mentorship Request Accepted!",
                     body="Your mentorship request has been accepted. You may now view open slots and book appointments.",
                 )
-            # Sync graph projection
-            if student_id and mentor_id:
-                graph_client.engine.record_mentored_by(student_id, mentor_id, alloc_id)
 
         elif event_type == "MENTORSHIP_REQUEST_REJECTED":
             student_id = payload.get("student_user_id")
@@ -160,8 +205,6 @@ class OutboxWorker:
                     title="New Review Received",
                     body=f"A mentee submitted a {rating}-star review for your mentorship session.",
                 )
-                # Invalidate cached mentor profile to reflect updated score
-                CacheService.invalidate_mentor_profile(mentor_id)
 
         elif event_type == "SESSION_FEEDBACK_SUBMITTED":
             recipient_id = payload.get("recipient_user_id")
@@ -173,27 +216,49 @@ class OutboxWorker:
                     body="The other participant submitted feedback for your completed session.",
                 )
 
+        elif event_type != "PROFILE_CHANGED":
+            raise UnsupportedEvent(f"No handler for event type {event_type}")
+
     def run_once(self) -> int:
         return self.process_pending_events()
 
-    def run_forever(self):
-        self._running = True
-        print(
-            f"[*] AlumniConnect Outbox Worker active. Polling notification_outbox every {self.poll_interval}s..."
-        )
-        try:
-            while self._running:
-                dispatched = self.process_pending_events()
-                if dispatched > 0:
-                    print(
-                        f"[{time.strftime('%X')}] [Outbox Worker] Processed & dispatched {dispatched} event(s)"
-                    )
-                time.sleep(self.poll_interval)
-        except KeyboardInterrupt:
-            print("\n[*] Outbox Worker shutting down...")
+    def stop(self, *_signal) -> None:
+        self._stop.set()
+
+    def run_forever(self) -> None:
+        logger.info("Outbox worker started, polling every %ss", self.poll_interval)
+        while not self._stop.is_set():
+            try:
+                delivered = self.process_pending_events()
+                HEARTBEAT.touch()
+            except SQLAlchemyError:
+                logger.exception("MySQL unavailable; trying again")
+                delivered = 0
+            if delivered:
+                logger.info("Delivered %d event(s)", delivered)
+            else:
+                self._stop.wait(self.poll_interval)
+        logger.info("Outbox worker stopped")
 
 
 outbox_worker = OutboxWorker()
 
-if __name__ == "__main__":
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Deliver outbox events")
+    parser.add_argument("--once", action="store_true", help="deliver one batch, then exit")
+    args = parser.parse_args()
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    )
+    assert_schema_current(engine)
+    if args.once:
+        logger.info("Delivered %d event(s)", outbox_worker.run_once())
+        return
+    signal.signal(signal.SIGTERM, outbox_worker.stop)
+    signal.signal(signal.SIGINT, outbox_worker.stop)
     outbox_worker.run_forever()
+
+
+if __name__ == "__main__":
+    main()

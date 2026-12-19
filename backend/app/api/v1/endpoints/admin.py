@@ -1,11 +1,21 @@
 """AlumniConnect Administrator Portal Endpoints"""
 
-from typing import Optional
+from datetime import timezone
+from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.core.database import get_db
+from app.core.errors import ConflictError
+from app.core.health import outbox_summary
+from app.repositories.notification_repository import NotificationRepository
+from app.services.cache_service import CacheService
+from app.services.projection_service import (
+    announce_profile_change,
+    project_catalogue_now,
+    project_now,
+)
 from app.api.deps import require_admin
 from app.repositories.user_repository import UserRepository
 from app.repositories.audit_repository import AuditRepository
@@ -13,20 +23,24 @@ from app.models.entities import UserAccount, Skill, MentorshipDomain
 
 router = APIRouter()
 
+CatalogueName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+
 
 class AccountStatusUpdate(BaseModel):
-    new_status: str  # 'ACTIVE', 'SUSPENDED', 'DEACTIVATED'
-    reason: Optional[str] = None
+    new_status: Literal["ACTIVE", "SUSPENDED", "DEACTIVATED"]
+    reason: Optional[str] = Field(None, max_length=500)
 
 
 class SkillCreate(BaseModel):
-    skill_name: str
-    category: Optional[str] = None
+    skill_name: CatalogueName
+    category: Optional[str] = Field(None, max_length=80)
     description: Optional[str] = None
 
 
 class DomainCreate(BaseModel):
-    domain_name: str
+    domain_name: CatalogueName
     description: Optional[str] = None
 
 
@@ -51,7 +65,7 @@ def list_users(
             "email": u.email,
             "role": u.role.role_code if u.role else "STUDENT",
             "account_status": u.account_status,
-            "created_at": u.created_at,
+            "created_at": u.created_at.replace(tzinfo=timezone.utc),
         }
         for u in users
     ]
@@ -72,6 +86,9 @@ def update_user_status(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    if user_id == current_admin.user_id and status_data.new_status != "ACTIVE":
+        raise ConflictError("Administrators cannot suspend their own account")
+
     old_status = user.account_status
     user.account_status = status_data.new_status
     db.flush()
@@ -84,7 +101,11 @@ def update_user_status(
         old_values={"account_status": old_status},
         new_values={"account_status": status_data.new_status, "reason": status_data.reason},
     )
+    announce_profile_change(db, user_id)
     db.commit()
+    CacheService.invalidate_mentor_profile(user_id)
+    CacheService.invalidate_all_recommendations()
+    project_now(db, user_id)
     return {"user_id": user_id, "new_status": user.account_status}
 
 
@@ -100,6 +121,8 @@ def add_skill_catalogue(
     )
     db.add(s)
     db.commit()
+    CacheService.invalidate_catalogues()
+    project_catalogue_now(db)
     return {"skill_id": s.skill_id, "skill_name": s.skill_name}
 
 
@@ -113,13 +136,15 @@ def add_domain_catalogue(
     d = MentorshipDomain(domain_name=domain.domain_name.strip(), description=domain.description)
     db.add(d)
     db.commit()
+    CacheService.invalidate_catalogues()
+    project_catalogue_now(db)
     return {"domain_id": d.domain_id, "domain_name": d.domain_name}
 
 
 @router.get("/audit-logs")
 @router.get("/audit")
 def view_audit_log(
-    limit: int = Query(50, le=200),
+    limit: int = Query(50, ge=1, le=200),
     entity_type: Optional[str] = Query(None),
     current_admin: UserAccount = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -135,9 +160,32 @@ def view_audit_log(
             "action": a.action,
             "actor_user_id": a.actor_user_id,
             "actor_name": a.actor.display_name if a.actor else "System",
-            "occurred_at": a.occurred_at,
+            "occurred_at": a.occurred_at.replace(tzinfo=timezone.utc),
             "old_values": a.old_values_json,
             "new_values": a.new_values_json,
         }
         for a in logs
     ]
+
+
+@router.get("/outbox")
+def view_outbox(current_admin: UserAccount = Depends(require_admin), db: Session = Depends(get_db)):
+    """Delivery queue depth, age and failures, for monitoring."""
+    return outbox_summary(db)
+
+
+@router.post("/outbox/retry-failed")
+def retry_failed_outbox_events(
+    current_admin: UserAccount = Depends(require_admin), db: Session = Depends(get_db)
+):
+    """Queue permanently failed events again, after the cause has been fixed."""
+    count = NotificationRepository(db).retry_failed_events()
+    AuditRepository(db).log_event(
+        entity_type="NOTIFICATION_OUTBOX",
+        entity_id=0,
+        action="FAILED_EVENTS_RETRIED",
+        actor_user_id=current_admin.user_id,
+        new_values={"count": count},
+    )
+    db.commit()
+    return {"retried": count}

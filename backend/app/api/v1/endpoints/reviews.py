@@ -3,7 +3,7 @@ Implements SP05 Student Mentor Reviews and Participant Feedback.
 """
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -28,28 +28,25 @@ def submit_session_feedback(
 ):
     """Participant (student or mentor) submits structured feedback for a completed session."""
     service = ReviewService(db)
-    try:
-        fb = service.submit_session_feedback(
-            session_id=fb_data.session_id,
-            actor_user_id=current_user.user_id,
-            comm_rating=fb_data.communication_rating,
-            help_rating=fb_data.helpfulness_rating,
-            prep_rating=fb_data.technical_preparation_rating,
-            comments=fb_data.comments,
-        )
-        return {
-            "feedback_id": fb.feedback_id,
-            "session_id": fb.session_id,
-            "submitted_by_user_id": fb.submitted_by_user_id,
-            "submitted_by_name": current_user.display_name,
-            "communication_rating": fb.communication_rating,
-            "helpfulness_rating": fb.helpfulness_rating,
-            "technical_preparation_rating": fb.technical_preparation_rating,
-            "comments": fb.comments,
-            "submitted_at": fb.submitted_at,
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    fb = service.submit_session_feedback(
+        session_id=fb_data.session_id,
+        actor_user_id=current_user.user_id,
+        comm_rating=fb_data.communication_rating,
+        help_rating=fb_data.helpfulness_rating,
+        prep_rating=fb_data.technical_preparation_rating,
+        comments=fb_data.comments,
+    )
+    return {
+        "feedback_id": fb.feedback_id,
+        "session_id": fb.session_id,
+        "submitted_by_user_id": fb.submitted_by_user_id,
+        "submitted_by_name": current_user.display_name,
+        "communication_rating": fb.communication_rating,
+        "helpfulness_rating": fb.helpfulness_rating,
+        "technical_preparation_rating": fb.technical_preparation_rating,
+        "comments": fb.comments,
+        "submitted_at": fb.submitted_at,
+    }
 
 
 @router.post("/mentor-review", response_model=MentorReviewOut, status_code=status.HTTP_201_CREATED)
@@ -60,28 +57,25 @@ def submit_mentor_review(
 ):
     """Student submits a rating review for their mentor after an eligible completed session (SP05)."""
     service = ReviewService(db)
-    try:
-        rev = service.submit_mentor_review(
-            session_id=review_data.session_id,
-            actor_user_id=current_user.user_id,
-            rating=review_data.rating,
-            review_text=review_data.review_text,
-        )
-        return {
-            "review_id": rev.review_id,
-            "session_id": rev.session_id,
-            "rating": rev.rating,
-            "rating_label": "EXCELLENT"
-            if rev.rating >= 5
-            else "GOOD"
-            if rev.rating >= 4
-            else "AVERAGE",
-            "review_text": rev.review_text,
-            "submitted_at": rev.submitted_at,
-            "student_name": current_user.display_name,
-        }
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    rev = service.submit_mentor_review(
+        session_id=review_data.session_id,
+        actor_user_id=current_user.user_id,
+        rating=review_data.rating,
+        review_text=review_data.review_text,
+    )
+    return {
+        "review_id": rev.review_id,
+        "session_id": rev.session_id,
+        "rating": rev.rating,
+        "rating_label": "EXCELLENT"
+        if rev.rating >= 5
+        else "GOOD"
+        if rev.rating >= 4
+        else "AVERAGE",
+        "review_text": rev.review_text,
+        "submitted_at": rev.submitted_at,
+        "student_name": current_user.display_name,
+    }
 
 
 @router.get("/mentor/{mentor_id}", response_model=List[MentorReviewOut])

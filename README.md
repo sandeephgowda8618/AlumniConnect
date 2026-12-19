@@ -218,11 +218,15 @@ cd backend
 # Install Python dependencies
 pip install -r requirements.txt
 
-# Ensure MySQL is running and the 'alumniconnect' database exists, then initialize schema and seed data
-python3 -c "from app.db.init_db import init_db; init_db()"
+# Ensure MySQL is running and the 'alumniconnect' database exists, then create or upgrade
+# the schema and add the demo accounts. Existing databases keep their data.
+python -m app.db.migrate --seed-demo
 
-# Start FastAPI backend server
+# Start FastAPI backend server. It refuses to start if the schema is not up to date.
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# In another terminal: the worker that sends notifications and updates Neo4j
+python -m app.workers.outbox_worker
 ```
 The FastAPI interactive Swagger documentation is available at: `http://localhost:8000/docs`
 
@@ -243,31 +247,35 @@ The Next.js web application is available at: `http://localhost:3000`
 
 ## Running Automated Tests
 
-The automated test suite verifies database constraints, lifecycle state machines, concurrency guards, RBAC security, and the complete 10-step end-to-end user scenario:
+The backend suite runs against real MySQL, Redis and Neo4j and drops and recreates its own database, `alumniconnect_test`. It refuses any other name in `TEST_DATABASE_URL`.
 
 ```bash
 cd backend
-
-# Run the complete test suite
-python3 -m pytest tests/ -v -s
+python -m pytest -n 4 --dist loadgroup --cov=app --cov-report=json:reports/coverage.json
+python scripts/check_coverage.py reports/coverage.json   # critical modules need 85%
+python scripts/openapi_contract.py                       # after an intended API change
 ```
 
-### Verified Test Suites:
-- `tests/test_e2e_lifecycle.py`: Executes the full 10-step integration journey:
-  1. Student Login (Aarav Sharma)
-  2. Graph Recommendation Discovery (5-factor multi-attribute ranking)
-  3. Mentorship Request Submission (`PENDING`)
-  4. Mentor Login & Acceptance via Stored Procedure SP01 (`ACTIVE` allocation)
-  5. Mentor Availability Slot Publishing (WF-05)
-  6. Atomic Slot Reservation via Stored Procedure SP02 (`CONFIRMED` booking)
-  7. Concurrent Double-Booking Race Condition Guard Verification (TX-01 rejection)
-  8. Mentor Outcome & Skill Rubric Recording via Stored Procedure SP04 (`COMPLETED`)
-  9. Student Review & 1–5 Star Rating Submission via Stored Procedure SP05
-  10. Background Outbox Worker Notification Fan-out & Admin Funnel Analytics (Q29)
-- `tests/test_dbi_schema.py`: Primary keys, foreign key cascades, candidate key uniqueness (DBI-01..DBI-05).
-- `tests/test_workflows.py`: State machine transitions, valid decision paths, invalid transition rejection.
-- `tests/test_concurrency.py`: Idempotency key deduplication and slot race protection.
-- `tests/test_security.py`: Role-Based Access Control (RBAC) boundaries.
+| File | Covers |
+|---|---|
+| `test_races.py` | Simultaneous requests: last mentee place, same or overlapping slots, double accept, cancel against accept |
+| `test_booking_rules.py` | Booking, slot, request and session rules, and rollback when a late write fails |
+| `test_api_security.py` | Every route's role, other people's records, forged and expired tokens, error contents |
+| `test_outbox.py` | Claiming, retries, crashes, Neo4j outage and rebuild |
+| `test_migrations.py` | Empty and older databases, conflicting data, parity with `schema.sql` |
+| `test_configuration_and_health.py` | Startup checks, secrets, readiness, Redis outage |
+| `test_qa_matrix.py` | Further cases from the QA matrix |
+
+Browser tests start the API, the worker and the production frontend build themselves. Set `DATABASE_URL` to an empty database whose name ends in `_e2e`, and the `REDIS_*` and `NEO4J_*` settings:
+
+```bash
+cd frontend
+npx playwright install chromium
+BACKEND_INTERNAL_URL=http://127.0.0.1:8100 npm run build
+npm run test:e2e
+```
+
+`python scripts/qa_status.py` in `backend/` then writes the state of every QA case to `Docs/implementation/QA_STATUS.md`. The load test is `k6 run performance/load.js`.
 
 ## Local Docker, QA, and release workflow
 
@@ -281,7 +289,7 @@ docker compose config
 docker compose up --build
 ```
 
-The web app is at `http://localhost:3000`, FastAPI is at `http://localhost:8000`, and Swagger is at `http://localhost:8000/docs`. MySQL, Redis, and Neo4j are reachable to other Compose services by their service names and are not published on host ports. The backend health endpoint reports whether the live database, Redis, and Neo4j connections are active.
+The web app is at `http://localhost:3000`, FastAPI is at `http://localhost:8000`, and Swagger is at `http://localhost:8000/docs`. MySQL, Redis, and Neo4j are reachable to other Compose services by their service names and are not published on host ports. Compose first runs a `migrate` container, which upgrades the schema, adds the demo data and rebuilds Neo4j. `/health/live` says the API is running; `/health/ready` reports each dependency and fails only when MySQL or its schema is unusable.
 
 Useful operations:
 
@@ -306,7 +314,7 @@ bandit -r app -ll
 pip-audit -r requirements.txt
 ```
 
-Run the backend integration suite only when a disposable MySQL server is available. It refuses any `TEST_DATABASE_URL` except the database named `alumniconnect_test`:
+Run the backend integration suite in containers:
 
 ```bash
 cd ..
@@ -330,9 +338,11 @@ The frontend unit tests cover login request construction, saved authentication s
 
 ### Branches, checks, and releases
 
-Work on feature branches and open pull requests to `main`. Configure GitHub branch protection/rulesets so the CI checks are required; repository rules cannot be enabled by committed workflow files. The CodeQL and Dependabot configurations also need GitHub’s security features enabled for findings and update PRs to appear.
+Work on feature branches and open pull requests to `main`. Configure a GitHub ruleset for `main` that requires the checks `CI passed` and `Start the stack, back up and restore`; committed files cannot enable it. The CodeQL and Dependabot configurations also need GitHub’s security features enabled for findings and update PRs to appear.
 
-After conventional commits are merged to `main`, release-please opens or updates a release PR and changelog. Merge that PR to create the GitHub Release and semantic version tag. Required CI and Docker build/vulnerability scan jobs run before release creation; the release workflow then publishes backend and frontend images to GHCR under version and immutable commit-SHA tags, with build provenance and SBOM attestations. No `latest` tag is published.
+After conventional commits are merged to `main`, release-please opens or updates a release PR and changelog. Merging that PR creates the version tag and GitHub Release. The release workflow builds the images once, scans and smoke-tests them, checks that the tag is the commit it tested, and publishes those same images to GHCR under the version and the commit SHA. `release.json` on the release records the commit, image digests, migration revision, CI run and smoke test. No `latest` tag is published.
+
+Deploying, rolling back, restoring and rebuilding Neo4j are described in [the operations runbook](Docs/implementation/Operations_Runbook.md).
 
 Use Conventional Commit prefixes such as `feat:`, `fix:`, and `docs:` so release-please can select the appropriate semantic version increment. Review generated release notes and the version before merging the release PR; breaking changes need explicit review and must not be disguised as a patch.
 

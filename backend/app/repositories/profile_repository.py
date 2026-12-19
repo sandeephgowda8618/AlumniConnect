@@ -1,7 +1,7 @@
 """AlumniConnect Profile & Catalogue Repository"""
 
-from typing import List, Optional, Dict, Any
-from sqlalchemy.orm import Session, joinedload
+from typing import List, Optional, Dict, Any, Tuple
+from sqlalchemy.orm import Session, joinedload, contains_eager
 from app.models.entities import (
     StudentProfile,
     MentorProfile,
@@ -28,8 +28,38 @@ class ProfileRepository:
             self.db.query(MentorProfile)
             .filter(MentorProfile.user_id == user_id)
             .with_for_update()
+            .populate_existing()
             .first()
         )
+
+    def lock_participants(
+        self, student_user_id: int, mentor_user_id: int
+    ) -> Tuple[Optional[StudentProfile], Optional[MentorProfile]]:
+        """Lock both people before touching a request, allocation, slot or booking.
+
+        Every workflow takes these locks first and in this order (Relational Design
+        Specification 10.13), which serializes capacity and overlap checks and avoids
+        deadlocks. Account rows are locked too, so a suspension cannot slip in between.
+        """
+        student = (
+            self.db.query(StudentProfile)
+            .join(StudentProfile.user)
+            .options(contains_eager(StudentProfile.user))
+            .filter(StudentProfile.user_id == student_user_id)
+            .with_for_update()
+            .populate_existing()
+            .first()
+        )
+        mentor = (
+            self.db.query(MentorProfile)
+            .join(MentorProfile.user)
+            .options(contains_eager(MentorProfile.user))
+            .filter(MentorProfile.user_id == mentor_user_id)
+            .with_for_update()
+            .populate_existing()
+            .first()
+        )
+        return student, mentor
 
     # --- Student Profile ---
 

@@ -1,8 +1,8 @@
 """AlumniConnect Pydantic Schemas for Session Feedback & Student Mentor Reviews"""
 
-from datetime import datetime
+from app.core.clock import UtcDatetime
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import ConfigDict, BaseModel, Field
 
 
 class SessionFeedbackCreate(BaseModel):
@@ -22,10 +22,9 @@ class SessionFeedbackOut(BaseModel):
     helpfulness_rating: Optional[int] = None
     technical_preparation_rating: Optional[int] = None
     comments: Optional[str] = None
-    submitted_at: datetime
+    submitted_at: UtcDatetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MentorReviewCreate(BaseModel):
@@ -40,8 +39,7 @@ class MentorReviewOut(BaseModel):
     rating: int
     rating_label: Optional[str] = None
     review_text: Optional[str] = None
-    submitted_at: datetime
+    submitted_at: UtcDatetime
     student_name: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

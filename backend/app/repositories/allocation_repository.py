@@ -25,7 +25,8 @@ class AllocationRepository:
             .filter(MentorAllocation.allocation_id == allocation_id)
         )
         if lock:
-            query = query.with_for_update()
+            # Only this table's row: the joined rows have their own place in the lock order.
+            query = query.with_for_update(of=MentorAllocation).populate_existing()
         return query.first()
 
     def get_by_request_id(self, request_id: int) -> Optional[MentorAllocation]:

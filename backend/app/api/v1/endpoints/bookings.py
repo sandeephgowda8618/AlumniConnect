@@ -3,7 +3,7 @@ Implements atomic booking creation (SP02) and cancellation (SP03).
 """
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -26,17 +26,14 @@ def create_booking(
 ):
     """Student creates an atomic booking against an active allocation and open slot (SP02)."""
     service = BookingService(db)
-    try:
-        booking = service.create_booking(
-            actor_user_id=current_user.user_id,
-            availability_id=booking_data.availability_id,
-            allocation_id=booking_data.allocation_id,
-            booking_type=booking_data.booking_type,
-            idempotency_key=booking_data.idempotency_key,
-        )
-        return _format_booking_out(booking)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    booking = service.create_booking(
+        actor_user_id=current_user.user_id,
+        availability_id=booking_data.availability_id,
+        allocation_id=booking_data.allocation_id,
+        booking_type=booking_data.booking_type,
+        idempotency_key=booking_data.idempotency_key,
+    )
+    return _format_booking_out(booking)
 
 
 @router.get("/student", response_model=List[BookingOut])
@@ -68,13 +65,10 @@ def cancel_booking(
 ):
     """Participant cancels an upcoming booking with cutoff validation (SP03)."""
     service = BookingService(db)
-    try:
-        booking = service.cancel_booking(
-            booking_id=booking_id, actor_user_id=current_user.user_id, reason=cancel_data.reason
-        )
-        return _format_booking_out(booking)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    booking = service.cancel_booking(
+        booking_id=booking_id, actor_user_id=current_user.user_id, reason=cancel_data.reason
+    )
+    return _format_booking_out(booking)
 
 
 def _format_booking_out(b) -> dict:

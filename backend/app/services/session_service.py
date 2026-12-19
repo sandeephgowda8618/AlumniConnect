@@ -5,6 +5,11 @@ Implements SP04 Session Outcome Recording and Skill Assessments.
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from sqlalchemy.orm import Session
+from app.core.clock import to_naive_utc
+from app.core.database import workflow
+from app.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
+from app.repositories.audit_repository import AuditRepository
+from app.repositories.profile_repository import ProfileRepository
 from app.repositories.session_repository import SessionRepository
 from app.repositories.notification_repository import NotificationRepository
 from app.models.entities import MentorshipSession
@@ -15,7 +20,10 @@ class SessionService:
         self.db = db
         self.repo = SessionRepository(db)
         self.notif_repo = NotificationRepository(db)
+        self.audit_repo = AuditRepository(db)
+        self.profile_repo = ProfileRepository(db)
 
+    @workflow
     def record_outcome(
         self,
         session_id: int,
@@ -31,27 +39,36 @@ class SessionService:
         skill_assessments: Optional[List[Dict[str, Any]]] = None,
     ) -> MentorshipSession:
         """Executes SP04 logic: updates session record and skill assessments atomically."""
-        sess = self.repo.get_by_id(session_id, lock=True)
-        if not sess:
-            raise ValueError("Mentorship session not found")
+        if new_status not in ("COMPLETED", "CANCELLED", "NO_SHOW"):
+            raise DomainError("Status must be COMPLETED, CANCELLED, or NO_SHOW")
 
+        found = self.repo.get_by_id(session_id)
+        if not found:
+            raise NotFoundError("Mentorship session not found")
+        req = found.booking.allocation.request
+        if req.mentor_user_id != actor_user_id:
+            raise ForbiddenError("Only the assigned mentor may record this session outcome")
+        # The same first locks as cancel_booking, so only one of the two can happen.
+        self.profile_repo.lock_participants(req.student_user_id, req.mentor_user_id)
+        sess = self.repo.get_by_id(session_id, lock=True)
         if sess.session_status != "SCHEDULED":
-            raise ValueError(
+            raise ConflictError(
                 f"Outcome can only be recorded for SCHEDULED sessions, currently {sess.session_status}"
             )
 
-        req = sess.booking.allocation.request
-        if req.mentor_user_id != actor_user_id:
-            raise ValueError("Only the assigned mentor may record this session outcome")
-
-        if new_status not in ["COMPLETED", "CANCELLED", "NO_SHOW"]:
-            raise ValueError("Status must be COMPLETED, CANCELLED, or NO_SHOW")
+        actual_start, actual_end = to_naive_utc(actual_start), to_naive_utc(actual_end)
+        if new_status == "COMPLETED":
+            # The specification requires both times. Unless told otherwise the session ran as booked.
+            actual_start = actual_start or sess.booking.availability.starts_at
+            actual_end = actual_end or sess.booking.availability.ends_at
+        if actual_start and actual_end and actual_end < actual_start:
+            raise DomainError("Session end cannot be before its start")
 
         updated_sess = self.repo.record_outcome(
             session_id=session_id,
             new_status=new_status,
             recorded_by_user_id=actor_user_id,
-            actual_start=actual_start or datetime.utcnow(),
+            actual_start=actual_start,
             actual_end=actual_end,
             discussion=discussion,
             observations=observations,
@@ -70,8 +87,17 @@ class SessionService:
                     notes=sa.get("assessment_notes"),
                 )
 
+        self.audit_repo.log_event(
+            entity_type="MENTORSHIP_SESSION",
+            entity_id=session_id,
+            action="SESSION_OUTCOME_RECORDED",
+            actor_user_id=actor_user_id,
+            old_values={"session_status": "SCHEDULED"},
+            new_values={"session_status": new_status},
+        )
+
         # Outbox event
-        dedupe = f"outbox:session_outcome:{session_id}:{int(datetime.utcnow().timestamp())}"
+        dedupe = f"outbox:session_outcome:{session_id}"
         self.notif_repo.create_outbox_event(
             aggregate_type="MENTORSHIP_SESSION",
             aggregate_id=session_id,

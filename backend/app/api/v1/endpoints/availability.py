@@ -1,7 +1,7 @@
 """AlumniConnect Availability Slot Endpoints"""
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -27,15 +27,12 @@ def publish_slot(
 ):
     """Mentor publishes a new availability time slot for bookings."""
     service = AvailabilityService(db)
-    try:
-        slot = service.create_slot(
-            mentor_user_id=current_user.user_id,
-            starts_at=slot_data.starts_at,
-            ends_at=slot_data.ends_at,
-        )
-        return slot
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    slot = service.create_slot(
+        mentor_user_id=current_user.user_id,
+        starts_at=slot_data.starts_at,
+        ends_at=slot_data.ends_at,
+    )
+    return slot
 
 
 @router.get("/mentor", response_model=List[AvailabilitySlotOut])
@@ -66,8 +63,5 @@ def withdraw_slot(
 ):
     """Mentor withdraws an unbooked OPEN availability slot."""
     service = AvailabilityService(db)
-    try:
-        service.withdraw_slot(availability_id, current_user.user_id)
-        return None
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    service.withdraw_slot(availability_id, current_user.user_id)
+    return None

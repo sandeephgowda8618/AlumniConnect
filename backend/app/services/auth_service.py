@@ -7,9 +7,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.core.security import verify_password, get_password_hash, create_access_token
 from app.repositories.user_repository import UserRepository
+from app.repositories.audit_repository import AuditRepository
 from app.repositories.profile_repository import ProfileRepository
 from app.models.entities import UserAccount, MentorshipDomain
-from app.core.graph_client import graph_client
+from app.core.database import workflow
+from app.core.errors import ConflictError
+from app.core.login_guard import LoginGuard
+from app.services.projection_service import announce_profile_change, project_now
+
+UNKNOWN_USER_HASH = get_password_hash("no account uses this")
 
 
 class AuthService:
@@ -18,19 +24,24 @@ class AuthService:
         self.user_repo = UserRepository(db)
         self.profile_repo = ProfileRepository(db)
 
-    def authenticate_user(self, email: str, password: str) -> Optional[Tuple[UserAccount, str]]:
+    def authenticate_user(
+        self, email: str, password: str, client: str = "local"
+    ) -> Optional[Tuple[UserAccount, str]]:
+        guard = LoginGuard(email, client)
+        guard.check()
         user = self.user_repo.get_by_email(email)
-        if not user:
+        # Always verify something, so response time does not reveal which emails exist.
+        valid = verify_password(password, user.password_hash if user else UNKNOWN_USER_HASH)
+        if not user or not valid or user.account_status != "ACTIVE":
+            guard.record_failure()
             return None
-        if not verify_password(password, user.password_hash):
-            return None
-        if user.account_status != "ACTIVE":
-            return None
+        guard.reset()
 
         role_code = user.role.role_code if user.role else "STUDENT"
         token = create_access_token(subject=user.user_id, role=role_code)
         return user, token
 
+    @workflow
     def register_student(
         self,
         email: str,
@@ -46,11 +57,11 @@ class AuthService:
     ) -> Tuple[UserAccount, str]:
         existing = self.user_repo.get_by_email(email)
         if existing:
-            raise ValueError("An account with this email already exists")
+            raise ConflictError("An account with this email already exists")
 
         role = self.user_repo.get_role_by_code("STUDENT")
         if not role:
-            raise ValueError("Student role not found in system")
+            raise RuntimeError("Student role not found in system")
 
         pwd_hash = get_password_hash(password)
         user = self.user_repo.create_user(email, pwd_hash, display_name, role.role_id)
@@ -97,22 +108,24 @@ class AuthService:
                     priority=1,
                     notes=f"Primary career track ({career_goal}) selected at registration",
                 )
-                graph_client.engine.set_student_domain_interest(
-                    user.user_id, domain.domain_id, priority=1
-                )
 
-        # Update in-memory graph
-        graph_client.engine.upsert_user(user.user_id, display_name, "ACTIVE")
-        graph_client.engine.upsert_student(
-            user.user_id, user.user_id, department_id, programme, expected_grad_year or 0
+        AuditRepository(self.db).log_event(
+            entity_type="USER_ACCOUNT",
+            entity_id=user.user_id,
+            action="CREATED",
+            actor_user_id=user.user_id,
+            new_values={"role": role.role_code},
         )
+        announce_profile_change(self.db, user.user_id)
 
         # Commit transaction to ensure user and profile persist
         self.db.commit()
+        project_now(self.db, user.user_id)
 
         token = create_access_token(subject=user.user_id, role="STUDENT")
         return user, token
 
+    @workflow
     def register_mentor(
         self,
         email: str,
@@ -127,11 +140,11 @@ class AuthService:
     ) -> Tuple[UserAccount, str]:
         existing = self.user_repo.get_by_email(email)
         if existing:
-            raise ValueError("An account with this email already exists")
+            raise ConflictError("An account with this email already exists")
 
         role = self.user_repo.get_role_by_code("MENTOR")
         if not role:
-            raise ValueError("Mentor role not found in system")
+            raise RuntimeError("Mentor role not found in system")
 
         pwd_hash = get_password_hash(password)
         user = self.user_repo.create_user(email, pwd_hash, display_name, role.role_id)
@@ -146,19 +159,18 @@ class AuthService:
             professional_summary=professional_summary,
         )
 
-        # Update in-memory graph
-        graph_client.engine.upsert_user(user.user_id, display_name, "ACTIVE")
-        graph_client.engine.upsert_mentor(
-            user.user_id,
-            user.user_id,
-            alumni_department_id,
-            current_company_id,
-            job_title,
-            years_experience,
+        AuditRepository(self.db).log_event(
+            entity_type="USER_ACCOUNT",
+            entity_id=user.user_id,
+            action="CREATED",
+            actor_user_id=user.user_id,
+            new_values={"role": role.role_code},
         )
+        announce_profile_change(self.db, user.user_id)
 
         # Commit transaction to ensure user and profile persist
         self.db.commit()
+        project_now(self.db, user.user_id)
 
         token = create_access_token(subject=user.user_id, role="MENTOR")
         return user, token

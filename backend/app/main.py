@@ -3,21 +3,24 @@ Authoritative DBMS Project Implementation following the Master Specifications.
 """
 
 import logging
+import uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status, HTTPException
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.exceptions import RequestValidationError, ResponseValidationError
-from starlette.exceptions import HTTPException as StarletteHTTPException
-from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
-from app.core.config import settings
-from app.core.database import engine
-from app.core.redis_client import redis_client
-from app.core.graph_client import graph_client
 from app.api.v1.api import api_router
-from app.db.init_db import init_db
-from app.workers.outbox_worker import outbox_worker
+from app.core.admission import OneRequestPerConnection
+from app.core.config import settings
+from app.core.database import SessionLocal, as_domain_error, engine
+from app.core.errors import DomainError
+from app.core.health import readiness
+from app.db.migrate import assert_schema_current
+from app.services.projection_service import load_local_graph
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("alumniconnect.main")
@@ -25,14 +28,16 @@ logger = logging.getLogger("alumniconnect.main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure schema and seeds exist, graph projection loaded
-    logger.info("Starting up AlumniConnect backend service...")
-    try:
-        init_db()
-        # Run one outbox pass
-        outbox_worker.run_once()
-    except Exception as e:
-        logger.error(f"Startup initialization failed: {e}")
+    """Refuse to start unless MySQL is reachable and at the schema this version needs.
+
+    Startup never changes the database. Run ``python -m app.db.migrate`` when deploying.
+    """
+    revision = assert_schema_current(engine)
+    with SessionLocal() as db:
+        load_local_graph(db)
+    logger.info(
+        "AlumniConnect %s (%s) started at schema %s", settings.VERSION, settings.BUILD_SHA, revision
+    )
     yield
     logger.info("Shutting down AlumniConnect backend service.")
 
@@ -44,122 +49,94 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS for Next.js frontend
+
+app.add_middleware(OneRequestPerConnection, connections=settings.DB_POOL_SIZE)
+
+
+def _new_error_id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+@app.middleware("http")
+async def report_unexpected_errors(request: Request, call_next):
+    """Log the detail of a fault and give the client only an id to quote.
+
+    This is middleware, not an exception handler, so that it runs inside CORSMiddleware and
+    the browser is allowed to read the response.
+    """
+    try:
+        return await call_next(request)
+    except Exception:
+        error_id = _new_error_id()
+        logger.exception("Error %s on %s %s", error_id, request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": f"Something went wrong on our side. Quote error ID {error_id}.",
+                "error_id": error_id,
+            },
+        )
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-    ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allow_headers=["*"],
-    expose_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
-@app.exception_handler(HTTPException)
-@app.exception_handler(StarletteHTTPException)
-async def http_exception_handler(request: Request, exc: StarletteHTTPException):
-    """Ensures CORS headers are present even on 401/403/404 error responses.
+@app.exception_handler(DomainError)
+async def domain_error_handler(request: Request, exc: DomainError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
-    Without this, browsers block the response before JS can read the status code,
-    causing a misleading 'CORS error' instead of showing 'Unauthorized'.
-    """
-    origin = request.headers.get("origin") or "http://localhost:3000"
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail},
-        headers={
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-        },
-    )
+
+@app.exception_handler(DBAPIError)
+async def database_error_handler(request: Request, exc: DBAPIError):
+    domain_error = as_domain_error(exc)
+    if domain_error is None:
+        raise exc  # a real fault: report_unexpected_errors logs it and hides the SQL
+    logger.warning("Rejected by the database on %s: %s", request.url.path, type(exc).__name__)
+    return JSONResponse(status_code=domain_error.status_code, content={"detail": str(domain_error)})
 
 
 @app.exception_handler(RequestValidationError)
-async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Guarantees CORS headers on 422 Unprocessable Entity payload validation errors."""
-    origin = request.headers.get("origin") or "http://localhost:3000"
-    return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": exc.errors()},
-        headers={
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-        },
-    )
+async def request_validation_handler(request: Request, exc: RequestValidationError):
+    """Say what is wrong without echoing the input, which may contain a password."""
+    errors = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content=jsonable_encoder({"detail": errors}))
 
 
-@app.exception_handler(ResponseValidationError)
-async def response_validation_exception_handler(request: Request, exc: ResponseValidationError):
-    origin = request.headers.get("origin") or "http://localhost:3000"
-    logger.error(f"Response validation error on {request.url.path}: {exc.errors()}")
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Response serialization error", "errors": str(exc.errors())},
-        headers={
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-        },
-    )
-
-
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception):
-    origin = request.headers.get("origin") or "http://localhost:3000"
-    logger.error(f"Unhandled error on {request.url.path}: {exc}", exc_info=True)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": f"Internal server error: {str(exc)}"},
-        headers={
-            "Access-Control-Allow-Origin": origin,
-            "Access-Control-Allow-Credentials": "true",
-            "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-        },
-    )
-
-
-# Register API v1
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
-@app.get("/health", tags=["Health"])
-@app.get(f"{settings.API_V1_STR}/health", tags=["Health"], include_in_schema=False)
-def healthcheck():
-    """Health check endpoint actively confirming database, cache, graph, and worker readiness."""
-    db_ok = False
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-            db_ok = True
-    except Exception as e:
-        logger.error(f"Healthcheck database connectivity check failed: {e}")
+@app.get("/health/live", tags=["Health"])
+async def liveness():
+    """The process is running. Checks nothing else, so an outage elsewhere never restarts it."""
+    return {"status": "alive", "version": settings.VERSION, "build": settings.BUILD_SHA}
 
-    return {
-        "status": "healthy" if db_ok else "degraded",
+
+@app.get("/health/ready", tags=["Health"])
+@app.get("/health", tags=["Health"], include_in_schema=False)
+@app.get(f"{settings.API_V1_STR}/health", tags=["Health"], include_in_schema=False)
+def readiness_check():
+    """Whether this instance can serve requests. 503 when MySQL or its schema is not usable.
+
+    "degraded" means an optional dependency is down; each check states the effect on users.
+    """
+    ready, checks = readiness()
+    healthy = all(check["status"] in ("ok", "disabled") for check in checks.values())
+    body = {
+        "status": "not_ready" if not ready else "healthy" if healthy else "degraded",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
-        "environment": settings.ENVIRONMENT,
-        "checks": {
-            "database_relational": "connected" if db_ok else "unreachable",
-            "redis_cache": "live_redis"
-            if redis_client.is_live_redis
-            else "in_memory_resilient_fallback",
-            "neo4j_graph": "live_bolt" if graph_client.is_live else "in_memory_resilient_fallback",
-            "outbox_worker": "ready",
-        },
+        "build": settings.BUILD_SHA,
+        "checks": checks,
     }
+    if not ready:
+        raise HTTPException(status_code=503, detail=body)
+    return body
 
 
 @app.get("/", tags=["Root"])

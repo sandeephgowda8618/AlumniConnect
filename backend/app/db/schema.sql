@@ -1,4 +1,6 @@
 -- AlumniConnect Authoritative Relational Schema (MySQL 8.x / InnoDB)
+-- REFERENCE ONLY. Databases are built and upgraded by app/db/migrations (python -m app.db.migrate).
+-- Running this file DROPS every table. tests/test_migrations.py proves both give the same schema.
 -- Aligned with AlumniConnect Relational Design Specification Version 1.2
 -- Conceptual ER Model: 24 conceptual entities + 1 assessment junction = 25 relational tables
 
@@ -74,7 +76,8 @@ CREATE TABLE user_account (
   CONSTRAINT fk_user_role FOREIGN KEY (role_id)
     REFERENCES role(role_id) ON DELETE RESTRICT,
   CONSTRAINT chk_user_status CHECK
-    (account_status IN ('ACTIVE','SUSPENDED','DEACTIVATED'))
+    (account_status IN ('ACTIVE','SUSPENDED','DEACTIVATED')),
+  INDEX ix_user_role_status (role_id, account_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Role-Specific Profiles
@@ -113,7 +116,8 @@ CREATE TABLE mentor_profile (
   CONSTRAINT fk_mentor_company FOREIGN KEY (current_company_id)
     REFERENCES company(company_id) ON DELETE RESTRICT,
   CONSTRAINT chk_mentor_experience CHECK (years_experience >= 0),
-  CONSTRAINT chk_mentor_capacity CHECK (max_active_mentees >= 0)
+  CONSTRAINT chk_mentor_capacity CHECK (max_active_mentees >= 0),
+  INDEX ix_mentor_accepting_experience (accepting_requests, years_experience)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Skills and Domains
@@ -145,7 +149,8 @@ CREATE TABLE student_skill (
     REFERENCES student_profile(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_studentskill_skill FOREIGN KEY (skill_id)
     REFERENCES skill(skill_id) ON DELETE RESTRICT,
-  CONSTRAINT chk_studentskill_exp CHECK (years_experience IS NULL OR years_experience >= 0)
+  CONSTRAINT chk_studentskill_exp CHECK (years_experience IS NULL OR years_experience >= 0),
+  INDEX ix_studentskill_skill (skill_id, student_user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3.4 Mentor Skill Association (M:N)
@@ -160,7 +165,8 @@ CREATE TABLE mentor_skill (
     REFERENCES mentor_profile(user_id) ON DELETE CASCADE,
   CONSTRAINT fk_mentorskill_skill FOREIGN KEY (skill_id)
     REFERENCES skill(skill_id) ON DELETE RESTRICT,
-  CONSTRAINT chk_mentorskill_exp CHECK (years_experience IS NULL OR years_experience >= 0)
+  CONSTRAINT chk_mentorskill_exp CHECK (years_experience IS NULL OR years_experience >= 0),
+  INDEX ix_mentorskill_skill (skill_id, mentor_user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3.5 Student Domain Interest Association (M:N)
@@ -282,7 +288,8 @@ CREATE TABLE mentor_allocation (
   CONSTRAINT chk_allocation_status CHECK (allocation_status IN ('ACTIVE','ENDED')),
   CONSTRAINT chk_allocation_end CHECK
     ((allocation_status = 'ACTIVE' AND ended_at IS NULL)
-      OR (allocation_status = 'ENDED' AND ended_at IS NOT NULL))
+      OR (allocation_status = 'ENDED' AND ended_at IS NOT NULL)),
+  INDEX ix_allocation_status (allocation_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Availability, Booking and Session
@@ -354,7 +361,8 @@ CREATE TABLE mentorship_session (
     REFERENCES user_account(user_id) ON DELETE RESTRICT,
   CONSTRAINT chk_session_status CHECK (session_status IN ('SCHEDULED','COMPLETED','CANCELLED','NO_SHOW')),
   CONSTRAINT chk_session_times CHECK
-    (actual_end_at IS NULL OR actual_start_at IS NULL OR actual_end_at >= actual_start_at)
+    (actual_end_at IS NULL OR actual_start_at IS NULL OR actual_end_at >= actual_start_at),
+  INDEX ix_session_status_start (session_status, actual_start_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5.4 Session Skill Assessment Junction

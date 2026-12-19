@@ -74,23 +74,20 @@ def record_session_outcome(
 ):
     """Mentor records the offline mentorship session outcome and skill assessments (SP04)."""
     service = SessionService(db)
-    try:
-        session = service.record_outcome(
-            session_id=session_id,
-            actor_user_id=current_user.user_id,
-            new_status=outcome_data.new_status,
-            actual_start=outcome_data.actual_start_at,
-            actual_end=outcome_data.actual_end_at,
-            discussion=outcome_data.discussion_summary,
-            observations=outcome_data.performance_observations,
-            improvement_areas=outcome_data.improvement_areas,
-            next_steps=outcome_data.next_steps,
-            preparation_rec=outcome_data.preparation_recommendation,
-            skill_assessments=[sa.dict() for sa in outcome_data.skill_assessments],
-        )
-        return _format_session_out(session, current_user.user_id)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    session = service.record_outcome(
+        session_id=session_id,
+        actor_user_id=current_user.user_id,
+        new_status=outcome_data.new_status,
+        actual_start=outcome_data.actual_start_at,
+        actual_end=outcome_data.actual_end_at,
+        discussion=outcome_data.discussion_summary,
+        observations=outcome_data.performance_observations,
+        improvement_areas=outcome_data.improvement_areas,
+        next_steps=outcome_data.next_steps,
+        preparation_rec=outcome_data.preparation_recommendation,
+        skill_assessments=[sa.model_dump() for sa in outcome_data.skill_assessments],
+    )
+    return _format_session_out(session, current_user.user_id)
 
 
 def _format_session_out(s, viewer_user_id: int) -> dict:
