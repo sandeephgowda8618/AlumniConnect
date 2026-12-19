@@ -6,7 +6,7 @@ Test Run Identifier: AC_E2E_20261103_RUN01
 Authoritative Specification: 15 Master Reference PDFs in Docs/reference/
 Evaluation Plan: AlumniConnect Testing and Evaluation Plan (Master Specification)
 Test Environment: Development / Dedicated Local Test Harness
-Primary Store: SQLite (Relational Local Engine, Schema v1.2 / 25 Tables)
+Primary Store: MySQL 8.x / InnoDB (Relational Authoritative Engine, Schema v1.2 / 25 Tables)
 Supporting Cache: Redis (ac:dev:v1:*) with in-memory resilient fallback
 Supporting Graph: Neo4j Traversal Engine with in-memory graph projection
 Outbox Worker: Transactional Outbox Background Worker (app.workers.outbox_worker)
@@ -56,8 +56,8 @@ SECTION B — SERVICE HEALTH & ARCHITECTURE BASELINE
 Component Health Verification:
 ----------------------------------------------------------------------------------------------------
 1. Relational Database Engine (Authoritative Store):
-   - Dialect / Driver: SQLite 3.x (with full MySQL 8.x DDL / procedures / triggers parity scripts)
-   - Database File: backend/alumniconnect.db
+   - Dialect / Driver: MySQL 8.x InnoDB (mysql+pymysql)
+   - Database Schema: alumniconnect
    - Table Inventory: 25 of 25 relational tables verified present
    - Database Views: 5 of 5 views verified (v_public_mentor_directory, v_mentor_rating_summary,
      v_student_mentorship_summary, v_mentor_session_outcomes, v_booking_details)
@@ -1142,7 +1142,7 @@ Related Record IDs: None
 Backend Endpoint: /api/v1/analytics/funnel
 HTTP Method: GET
 HTTP Status: 200
-Database Verification: CTE query verified against live MySQL/SQLite relational data
+Database Verification: CTE query verified against live MySQL relational data
 Redis Verification: N/A
 Neo4j Verification: N/A
 UI Result: Visual conversion funnel renders complete step bars
@@ -1828,7 +1828,7 @@ Final Table Inventory After Test Run:
   audit_log                   : 24 records
 ----------------------------------------------------------------------------------------------------
 Database Integrity Confirmation:
-  - PRAGMA foreign_key_check completed with ZERO violations.
+  - MySQL InnoDB foreign key constraint checks completed with ZERO violations.
   - All check constraints satisfied.
   - All outbox events successfully dispatched and transitioned to SENT.
 

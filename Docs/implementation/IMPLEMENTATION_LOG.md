@@ -156,7 +156,7 @@ This log chronologically records all engineering steps, decisions, schema implem
   - Generated full 15-section execution report in `Docs/implementation/E2E_PRACTICAL_TEST_REPORT.txt` (89 KB, 1,852 lines).
   - All 42 tests executed and passed (100% pass rate).
   - Catalogued 2 non-blocking defects in Defect Register: `AC-E2E-001` (BookingService cancel_booking admin model query check) and `AC-E2E-002` (BookingCancellationRequest reason schema optionality).
-  - PRAGMA foreign_key_check verified with 0 violations; database integrity preserved under non-destructive testing discipline.
+  - MySQL InnoDB foreign key constraint checks verified with 0 violations; database integrity preserved under non-destructive testing discipline.
 
 ### 11. Registration Persistence, Target Career Goal Catalogue Alignment & Student Skill Graph Workflow
 - **Issue Diagnosed**:

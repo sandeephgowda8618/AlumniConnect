@@ -1,7 +1,7 @@
 # AlumniConnect — Comprehensive Database Population & Seeding Report
 
 **Authoritative DBMS Project Technical Verification & Seeding Documentation**  
-**Database Architecture:** MySQL 8.x / InnoDB Relational Core (with SQLite local development compatibility)  
+**Database Architecture:** MySQL 8.x / InnoDB Relational Core  
 **Supporting Engines:** Redis Key-Value Cache-Aside (`ac:dev:v1:*`), Neo4j / In-Memory Graph Engine  
 **Seeding Implementation:** `backend/scripts/seed_demo_data.py` (Idempotent, Reusable, Deterministic)  
 **Execution Timestamp:** 2026-11-03  
