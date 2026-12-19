@@ -98,7 +98,7 @@ Every demo account uses the password `Password123!`. These accounts are for loca
 
 ## Tests and GitHub Actions
 
-Results from [the CI run for v1.1.0](https://github.com/sandeephgowda8618/AlumniConnect/actions/runs/50507286500) on `main`, 19 December 2026:
+Results from [the CI run for v1.2.0](https://github.com/sandeephgowda8618/AlumniConnect/actions/runs/50518845055) on `main`, 19 December 2026:
 
 | Check | Result |
 |---|---|
@@ -107,7 +107,7 @@ Results from [the CI run for v1.1.0](https://github.com/sandeephgowda8618/Alumni
 | Browser tests across the full stack | 21 passed |
 | Frontend unit tests | 5 passed |
 
-Pull requests also run linting, type checks, dependency audits, CodeQL, migration and API compatibility checks, container scans, and a backup-and-restore test. [The v1.1.0 release run](https://github.com/sandeephgowda8618/AlumniConnect/actions/runs/50507286403) repeated the test and container checks before publishing the images.
+Pull requests also run linting, type checks, dependency audits, CodeQL, migration and API compatibility checks, container scans, and a backup-and-restore test. [The v1.2.0 release run](https://github.com/sandeephgowda8618/AlumniConnect/actions/runs/50518845291) repeated the test and container checks before publishing the images.
 
 ## Current status
 

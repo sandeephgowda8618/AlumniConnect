@@ -1,10 +1,11 @@
 """Write the status of every QA matrix case from the latest test results.
 
-    python scripts/qa_status.py [--check]
+    python scripts/qa_status.py [--check] [--source "v1.2.0 (b62af77)"]
 
 Reads reports/qa-results.json (pytest) and ../frontend/reports/e2e-results.json (Playwright)
 and writes ../Docs/implementation/QA_STATUS.md. The matrix itself is never changed. With
---check it only fails if a test names a case that the matrix does not have.
+--check it only fails if a test names a case that the matrix does not have. Use --source to
+name the tested version when the result files were downloaded from a GitHub Actions run.
 """
 
 import json
@@ -99,6 +100,8 @@ def main() -> int:
         text=True,
     ).stdout
     version = f"{commit}{' plus uncommitted changes' if dirty else ''}"
+    if "--source" in sys.argv:
+        version = sys.argv[sys.argv.index("--source") + 1]
     summary = ", ".join(f"{count} {status.lower()}" for status, count in sorted(totals.items()))
     OUTPUT.write_text(
         "# QA status\n\n"
