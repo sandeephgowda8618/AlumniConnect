@@ -1,0 +1,45 @@
+name: Load and security checks
+
+# Slower checks that run weekly or on request rather than on every change.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load-and-zap:
+    name: k6 load test and ZAP API scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the stack
+        run: |
+          for name in MYSQL_ROOT_PASSWORD MYSQL_PASSWORD REDIS_PASSWORD NEO4J_PASSWORD SECRET_KEY; do
+            echo "$name=$(openssl rand -hex 24)" >> .env
+          done
+          docker compose up --build --detach --wait --wait-timeout 600
+          mkdir -p reports && chmod 777 reports
+      - name: Load test against the testing plan's targets
+        run: |
+          docker run --rm --network host -v "$PWD:/w" -w /w grafana/k6:1.8.3 \
+            run --summary-export=reports/k6.json performance/load.js
+      - name: ZAP scan of every documented endpoint, signed in as a student
+        if: always()
+        run: |
+          token=$(curl --fail --silent http://localhost:8000/api/v1/auth/login \
+            --json '{"email":"aarav.sharma@alumniconnect.edu","password":"Password123!"}' | jq -r .access_token)
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk" \
+            -e ZAP_AUTH_HEADER_VALUE="Bearer $token" zaproxy/zap-stable:2.17.1 \
+            zap-api-scan.py -t http://localhost:8000/api/v1/openapi.json -f openapi \
+            -I -r zap.html -J zap.json
+          # -I lets warnings pass; a high-risk finding still fails.
+          jq -e '[.site[].alerts[] | select(.riskcode == "3")] | length == 0' reports/zap.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: load-and-security-reports
+          path: reports/

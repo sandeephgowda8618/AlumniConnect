@@ -23,7 +23,8 @@ RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install -r requirements-dev.txt
 COPY app ./app
 COPY tests ./tests
-COPY pyproject.toml ./pyproject.toml
+COPY scripts ./scripts
+COPY pyproject.toml openapi.json ./
 CMD ["python", "-m", "pytest", "tests", "-v"]
 
 FROM python:3.12-slim AS runtime
@@ -45,9 +46,13 @@ RUN apt-get update \
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
 
+# The commit this image was built from; /health reports it.
+ARG BUILD_SHA=unknown
+ENV BUILD_SHA=$BUILD_SHA
+
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=5 \
-  CMD curl --fail --silent http://127.0.0.1:8000/health || exit 1
+  CMD curl --fail --silent http://127.0.0.1:8000/health/live || exit 1
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

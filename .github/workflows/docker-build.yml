@@ -1,16 +1,8 @@
 name: Docker Build and Scan
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
-    paths:
-      - "backend/**"
-      - "frontend/**"
-      - "docker-compose.yml"
-      - ".dockerignore"
-      - ".github/workflows/docker-build.yml"
   workflow_dispatch:
   workflow_call:
 
@@ -19,54 +11,105 @@ permissions:
 
 concurrency:
   group: docker-build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-scan:
-    name: Build and scan production images
+    name: Build and scan ${{ matrix.name }} image
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - image: alumniconnect-backend
-            context: ./backend
-            file: ./backend/Dockerfile
-          - image: alumniconnect-frontend
-            context: ./frontend
-            file: ./frontend/Dockerfile
+        name: [backend, frontend]
+    env:
+      IMAGE: alumniconnect/alumniconnect-${{ matrix.name }}:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - name: Build ${{ matrix.image }}
-        uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          push: false
+          context: ./${{ matrix.name }}
           load: true
-          tags: alumniconnect/${{ matrix.image }}:${{ github.sha }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-      - name: Scan ${{ matrix.image }} for vulnerabilities
-        uses: aquasecurity/trivy-action@v0.36.0
+          tags: ${{ env.IMAGE }}
+          # The frontend server forwards /api to this address, so the API must be
+          # reachable as "backend", as it is in docker-compose.yml.
+          build-args: |
+            BUILD_SHA=${{ github.sha }}
+            BACKEND_INTERNAL_URL=http://backend:8000
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Scan for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: alumniconnect/${{ matrix.image }}:${{ github.sha }}
+          image-ref: ${{ env.IMAGE }}
           format: table
+          output: ${{ matrix.name }}-scan.txt
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
+      - name: Show scan result
+        if: always()
+        run: cat ${{ matrix.name }}-scan.txt
       - name: Generate image SBOM
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: alumniconnect/${{ matrix.image }}:${{ github.sha }}
+          image-ref: ${{ env.IMAGE }}
           format: cyclonedx
-          output: ${{ runner.temp }}/${{ matrix.image }}-sbom.cdx.json
-          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
-          ignore-unfixed: true
+          output: ${{ matrix.name }}-sbom.cdx.json
           exit-code: "0"
-      - name: Upload image SBOM
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: ${{ matrix.image }}-sbom
-          path: ${{ runner.temp }}/${{ matrix.image }}-sbom.cdx.json
+          name: scan-${{ matrix.name }}
+          path: ${{ matrix.name }}-*
+      # The smoke test and a release use this exact image instead of building again.
+      - run: docker save "$IMAGE" | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-${{ matrix.name }}
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  smoke:
+    name: Start the stack, back up and restore
+    needs: build-scan
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: image-*
+      - name: Start docker-compose.yml with the images just built
+        run: |
+          for name in backend frontend; do gunzip -c "image-$name/image.tar.gz" | docker load; done
+          for name in MYSQL_ROOT_PASSWORD MYSQL_PASSWORD REDIS_PASSWORD NEO4J_PASSWORD SECRET_KEY; do
+            echo "$name=$(openssl rand -hex 24)" >> .env
+          done
+          docker compose up --detach --no-build --wait --wait-timeout 300
+      - name: Check the running stack
+        run: |
+          mkdir -p smoke
+          curl --fail --silent http://localhost:8000/health/ready | tee smoke/health.json
+          jq -e --arg sha "$GITHUB_SHA" '.status == "healthy" and .build == $sha' smoke/health.json
+          # Through the frontend, as a browser would
+          curl --fail --silent http://localhost:3000/login > /dev/null
+          curl --fail --silent http://localhost:3000/api/v1/auth/login \
+            --json '{"email":"admin@alumniconnect.edu","password":"Password123!"}' \
+            | jq -e '.role == "ADMINISTRATOR"'
+      - name: Back up, restore into an empty database and compare
+        run: bash scripts/restore-rehearsal.sh | tee smoke/restore.txt
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-test
+          path: smoke/

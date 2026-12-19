@@ -1,8 +1,29 @@
 name: alumniconnect
 
+x-backend: &backend
+  image: alumniconnect/alumniconnect-backend:${IMAGE_TAG:-local}
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  networks: [app]
+
+x-backend-environment: &backend-environment
+  ENVIRONMENT: development
+  DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  NEO4J_URI: bolt://neo4j:7687
+  NEO4J_USER: neo4j
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+  SECRET_KEY: ${SECRET_KEY:?Set a local SECRET_KEY in .env}
+  CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
+
 services:
   mysql:
     image: mysql:8.0
+    # Lets the application's own user create the functions and triggers in the migrations.
+    command: ["--log-bin-trust-function-creators=1"]
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy .env.example to .env and set local passwords}
@@ -11,11 +32,6 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./backend/app/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./backend/app/db/views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
-      - ./backend/app/db/functions.sql:/docker-entrypoint-initdb.d/03_functions.sql:ro
-      - ./backend/app/db/procedures.sql:/docker-entrypoint-initdb.d/04_procedures.sql:ro
-      - ./backend/app/db/triggers.sql:/docker-entrypoint-initdb.d/05_triggers.sql:ro
     networks: [app]
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
@@ -55,62 +71,43 @@ services:
       retries: 15
       start_period: 45s
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    restart: unless-stopped
+  # Runs once per start: upgrades the schema, adds demo data, rebuilds Neo4j from MySQL.
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "python -m app.db.migrate --seed-demo && python -m app.db.rebuild_projection"]
     depends_on:
       mysql: { condition: service_healthy }
       redis: { condition: service_healthy }
       neo4j: { condition: service_healthy }
-    environment:
-      ENVIRONMENT: development
-      VERSION: ${VERSION:-1.0.0}
-      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
-      MYSQL_HOST: mysql
-      MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-alumniconnect}
-      MYSQL_USER: ${MYSQL_USER:-alumni_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USER: neo4j
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
-      SECRET_KEY: ${SECRET_KEY:?Set a local SECRET_KEY in .env}
+    environment: *backend-environment
+    healthcheck: { disable: true }
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment: *backend-environment
     ports:
       - "${BACKEND_PORT:-8000}:8000"
-    networks: [app]
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health/ready"]
       interval: 20s
       timeout: 5s
       retries: 5
       start_period: 30s
 
   outbox-worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    <<: *backend
     restart: unless-stopped
     command: ["python", "-m", "app.workers.outbox_worker"]
     depends_on:
-      backend: { condition: service_healthy }
-    environment:
-      ENVIRONMENT: development
-      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-alumni_app}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-alumniconnect}?charset=utf8mb4
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      NEO4J_URI: bolt://neo4j:7687
-      NEO4J_USER: neo4j
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
-      SECRET_KEY: ${SECRET_KEY:?Set a local SECRET_KEY in .env}
-    networks: [app]
+      migrate: { condition: service_completed_successfully }
+    environment: *backend-environment
+    healthcheck: { disable: true } # it serves no HTTP; /health/ready reports delayed events
 
   frontend:
+    image: alumniconnect/alumniconnect-frontend:${IMAGE_TAG:-local}
     build:
       context: ./frontend
       dockerfile: Dockerfile
