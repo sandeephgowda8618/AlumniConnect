@@ -42,9 +42,9 @@ export default function RoleGuard({ role, children }: { role: RoleCode; children
   if (current !== role) {
     return (
       <main className="flex-1 flex items-center justify-center p-8">
-        <div className="card text-center max-w-md" role="alert">
-          <h1 className="text-lg font-bold text-slate-900">This page is not available for your account</h1>
-          <Link href={HOME[current]} className="btn-primary inline-block text-sm mt-4">
+        <div className="card max-w-md text-center" role="alert">
+          <h1 className="text-lg font-bold">This page is not available for your account</h1>
+          <Link href={HOME[current]} className="btn-primary mt-5">
             Go to your dashboard
           </Link>
         </div>

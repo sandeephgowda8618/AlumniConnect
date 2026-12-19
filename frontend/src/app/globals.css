@@ -1,46 +1,42 @@
+@import '@fontsource-variable/hanken-grotesk';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+@layer base {
+  html { @apply bg-ink-50; }
+  body { @apply m-0 text-[15px] leading-relaxed text-ink-800 antialiased; }
+  h1, h2, h3 { @apply text-ink-900; text-wrap: balance; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-pine-600; }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
+@layer components {
+  .card { @apply rounded-xl border border-ink-200 bg-white p-5 shadow-card sm:p-6; }
+
+  .btn {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2
+      text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-pine-700 text-white hover:bg-pine-800; }
+  .btn-secondary { @apply btn border border-ink-300 bg-white text-ink-800 hover:bg-ink-100; }
+  .btn-danger { @apply btn bg-rose-700 text-white hover:bg-rose-800; }
+  .btn-quiet-danger { @apply btn border border-ink-300 bg-white text-rose-700 hover:border-rose-300 hover:bg-rose-50; }
+
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink-800; }
+  .hint { @apply mt-1.5 text-[13px] text-ink-500; }
+  .input {
+    @apply block min-h-[42px] w-full rounded-lg border border-ink-300 bg-white px-3 py-2 text-[15px] text-ink-900
+      placeholder:text-ink-400 focus:border-pine-600 focus:outline-none focus:ring-2 focus:ring-pine-600/25
+      disabled:border-ink-200 disabled:bg-ink-50 disabled:text-ink-600;
+  }
+  .link { @apply font-semibold text-pine-700 underline-offset-4 hover:underline; }
+  .tag { @apply inline-flex items-center rounded-md bg-ink-100 px-2 py-0.5 text-[13px] font-medium text-ink-700; }
+
+  .table-head { @apply border-b border-ink-200 text-left text-[13px] font-semibold text-ink-500; }
+  .table-cell { @apply px-4 py-3 align-middle first:pl-0 last:pr-0; }
 }
 
-.badge {
-  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
-
-.badge-pending {
-  @apply bg-amber-100 text-amber-800 border border-amber-200;
-}
-
-.badge-active, .badge-confirmed, .badge-completed {
-  @apply bg-emerald-100 text-emerald-800 border border-emerald-200;
-}
-
-.badge-rejected, .badge-cancelled, .badge-no-show {
-  @apply bg-rose-100 text-rose-800 border border-rose-200;
-}
-
-.btn-primary {
-  @apply px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed;
-}
-
-.btn-secondary {
-  @apply px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-medium rounded-lg border border-slate-300 transition-colors shadow-sm;
-}
-
-.card {
-  @apply bg-white rounded-xl border border-slate-200 shadow-sm p-6;
-}
-

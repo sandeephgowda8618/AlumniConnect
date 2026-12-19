@@ -2,19 +2,17 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Sidebar from '@/components/Sidebar';
-import {
-  User, Save, CheckCircle2, AlertCircle, BookOpen, GraduationCap,
-  Plus, X, Sparkles, ArrowRight
-} from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { Alert, Field, Loading, PageHeader } from '@/components/ui';
+import { humanize } from '@/lib/format';
 import { api } from '@/lib/api';
 import { StudentProfile, MentorshipDomain, Skill } from '@/types';
 
 const PROFICIENCY_OPTIONS = [
-  { value: 'BEGINNER', label: 'Beginner (Foundational)' },
-  { value: 'INTERMEDIATE', label: 'Intermediate (Working knowledge)' },
-  { value: 'ADVANCED', label: 'Advanced (Proficient)' },
-  { value: 'EXPERT', label: 'Expert (Mastery)' },
+  { value: 'BEGINNER', label: 'Beginner' },
+  { value: 'INTERMEDIATE', label: 'Intermediate' },
+  { value: 'ADVANCED', label: 'Advanced' },
+  { value: 'EXPERT', label: 'Expert' },
 ];
 
 export default function StudentProfilePage() {
@@ -194,319 +192,117 @@ export default function StudentProfilePage() {
     d => !userDomains.some(ud => ud.domain_id === d.domain_id)
   );
 
+  const goals = domains.map(d => d.domain_name);
+  if (careerGoal && !goals.includes(careerGoal)) goals.unshift(careerGoal);
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="STUDENT" />
+    <div className="max-w-3xl">
+      <PageHeader title="Profile and skills" description="Your skills, interests and goal decide which mentors are suggested to you." />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-4xl">
-        <div className="pb-6 border-b border-slate-200">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-            <User className="w-6 h-6 text-emerald-600" />
-            <span>Student Profile & Skills</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Keep your skills and career interests updated to activate AI graph recommendations and receive high-affinity mentor matches.
-          </p>
-        </div>
-
-        {/* Success Alert Banner with Direct Link to Mentor Discovery */}
+      <div className="mb-6 space-y-3 empty:hidden">
         {saveSuccess && (
-          <div className="my-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-emerald-900">Graph Relationships & Profile Updated!</h4>
-                <p className="text-xs text-emerald-700 mt-0.5">
-                  Your skill and domain nodes are synchronized in Neo4j and fresh mentor recommendations are ready.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/student/mentors"
-              className="btn-primary text-xs px-4 py-2 flex items-center space-x-1.5 shrink-0"
-            >
-              <span>Explore Recommended Mentors</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <Alert tone="good">Profile saved. <Link href="/student/mentors" className="font-bold underline underline-offset-4">See your updated matches</Link></Alert>
         )}
+        {errorMessage && <Alert tone="bad">{errorMessage}</Alert>}
+      </div>
 
-        {errorMessage && (
-          <div className="my-6 p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-rose-700 text-sm">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="py-20 text-center text-slate-400">Loading student profile...</div>
-        ) : profile && (
-          <form className="space-y-6 my-8" onSubmit={handleSave}>
-            {/* Academic Information */}
-            <div className="card space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <GraduationCap className="w-4 h-4 text-blue-600" />
-                <span>Academic Information</span>
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={profile.display_name}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Student Roll Number</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={profile.student_number}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Department</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={profile.department_name || 'Computer Science and Engineering'}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Expected Graduation Year</label>
-                  <input
-                    type="number"
-                    value={gradYear}
-                    onChange={e => setGradYear(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Career Goal Statement Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Career Goal Statement</label>
-                <select
-                  value={careerGoal}
-                  onChange={e => setCareerGoal(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 bg-white rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                >
-                  {domains.length > 0 ? (
-                    domains.map(d => (
-                      <option key={d.domain_id} value={d.domain_name}>
-                        {d.domain_name}
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <option value="Machine Learning & AI">Machine Learning & AI</option>
-                      <option value="Cloud Computing & DevOps">Cloud Computing & DevOps</option>
-                      <option value="Full-Stack Web Engineering">Full-Stack Web Engineering</option>
-                      <option value="Distributed Systems & Microservices">Distributed Systems & Microservices</option>
-                      <option value="Data Engineering & Analytics">Data Engineering & Analytics</option>
-                    </>
-                  )}
+      {loading ? <Loading className="h-56" /> : profile && (
+        <form className="space-y-6" onSubmit={handleSave}>
+          <section className="card space-y-5">
+            <h2 className="text-lg font-bold">Skills</h2>
+            {userSkills.length === 0 ? (
+              <p className="text-ink-600">No skills added yet. Start with the ones you use most.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {userSkills.map(s => (
+                  <li key={s.skill_id} className="inline-flex items-center gap-2 rounded-lg bg-pine-50 py-1.5 pl-3 pr-1.5 text-sm text-pine-900">
+                    <span><strong className="font-bold">{s.skill_name}</strong> {humanize(s.proficiency_level).toLowerCase()}</span>
+                    <button type="button" onClick={() => handleRemoveSkill(s.skill_id)} aria-label={`Remove ${s.skill_name}`} className="rounded p-1 text-pine-700 hover:bg-pine-100 hover:text-rose-700">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+              <Field label="Add a skill">
+                <select value={selectedSkillId} onChange={e => setSelectedSkillId(e.target.value ? Number(e.target.value) : '')} className="input">
+                  <option value="">Choose a skill</option>
+                  {availableSkillsToAdd.map(s => <option key={s.skill_id} value={s.skill_id}>{s.skill_name}</option>)}
                 </select>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Populated from authoritative platform mentorship domain catalogues.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Biography / About Me</label>
-                <textarea
-                  rows={3}
-                  value={bio}
-                  onChange={e => setBio(e.target.value)}
-                  placeholder="Briefly describe your interests and project portfolio..."
-                  className="w-full p-3 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Current Skills & Domain Interests with Onboarding Callout & Full Editors */}
-            <div className="card space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                  <BookOpen className="w-4 h-4 text-purple-600" />
-                  <span>Current Skills & Domain Interests</span>
-                </h2>
-                <span className="text-xs text-slate-400 font-medium">
-                  {userSkills.length} skills • {userDomains.length} domains
-                </span>
-              </div>
-
-              {/* Unconfigured New User Banner */}
-              {userSkills.length === 0 && userDomains.length === 0 && (
-                <div className="p-5 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-dashed border-emerald-300 rounded-2xl text-center space-y-2">
-                  <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto">
-                    <Sparkles className="w-5 h-5 text-emerald-600" />
-                  </div>
-                  <h3 className="text-sm font-bold text-emerald-950">Activate AI Graph Recommendations</h3>
-                  <p className="text-xs text-emerald-800 max-w-lg mx-auto leading-relaxed">
-                    Choose your technical skills and domain interests below to enable our multi-hop graph recommendation pipeline to calculate personalized mentor affinity scores.
-                  </p>
-                </div>
-              )}
-
-              {/* 1. Technical Skills Management */}
-              <div className="space-y-3 pt-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Technical Skills & Proficiencies
-                </label>
-
-                {userSkills.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">No skills added yet. Select a skill below.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {userSkills.map(s => (
-                      <div
-                        key={s.skill_id}
-                        className="inline-flex items-center space-x-2 px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg text-xs font-semibold shadow-xs"
-                      >
-                        <span>{s.skill_name}</span>
-                        <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-blue-200/70 text-blue-900 font-bold">
-                          {s.proficiency_level}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSkill(s.skill_id)}
-                          className="text-blue-400 hover:text-rose-600 transition p-0.5"
-                          title="Remove skill"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Add Skill Controls */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
-                  <select
-                    value={selectedSkillId}
-                    onChange={e => setSelectedSkillId(e.target.value ? Number(e.target.value) : '')}
-                    className="flex-1 px-3 py-2 border border-slate-300 bg-white rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    <option value="">-- Choose Technical Skill --</option>
-                    {availableSkillsToAdd.map(s => (
-                      <option key={s.skill_id} value={s.skill_id}>
-                        {s.skill_name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={selectedProficiency}
-                    onChange={e => setSelectedProficiency(e.target.value)}
-                    className="w-full sm:w-48 px-3 py-2 border border-slate-300 bg-white rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-none"
-                  >
-                    {PROFICIENCY_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={handleAddSkill}
-                    disabled={!selectedSkillId}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Skill</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 2. Mentorship Domain Interests Management */}
-              <div className="space-y-3 pt-4 border-t border-slate-100">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Mentorship Domain Interests
-                </label>
-
-                {userDomains.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">No domain interests added yet. Select a domain below.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {userDomains.map((d, idx) => (
-                      <div
-                        key={d.domain_id}
-                        className="inline-flex items-center space-x-2 px-3 py-1.5 bg-purple-50 border border-purple-200 text-purple-800 rounded-lg text-xs font-semibold shadow-xs"
-                      >
-                        <span className="w-4 h-4 rounded-full bg-purple-200 text-purple-800 text-[10px] flex items-center justify-center font-bold">
-                          {idx + 1}
-                        </span>
-                        <span>{d.domain_name}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveDomain(d.domain_id)}
-                          className="text-purple-400 hover:text-rose-600 transition p-0.5"
-                          title="Remove domain"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Add Domain Controls */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
-                  <select
-                    value={selectedDomainId}
-                    onChange={e => setSelectedDomainId(e.target.value ? Number(e.target.value) : '')}
-                    className="flex-1 px-3 py-2 border border-slate-300 bg-white rounded-lg text-xs focus:ring-2 focus:ring-purple-500 outline-none"
-                  >
-                    <option value="">-- Choose Mentorship Domain --</option>
-                    {availableDomainsToAdd.map(d => (
-                      <option key={d.domain_id} value={d.domain_id}>
-                        {d.domain_name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={handleAddDomain}
-                    disabled={!selectedDomainId}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Domain</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-slate-400">
-                Saving synchronizes MySQL, Redis cache, and Neo4j graph relationships.
-              </span>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="btn-primary flex items-center space-x-2 text-sm px-6"
-              >
-                <Save className="w-4 h-4" />
-                <span>{saving ? 'Saving...' : 'Save Profile Changes'}</span>
+              </Field>
+              <Field label="How well you know it">
+                <select value={selectedProficiency} onChange={e => setSelectedProficiency(e.target.value)} className="input">
+                  {PROFICIENCY_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+              </Field>
+              <button type="button" onClick={handleAddSkill} disabled={!selectedSkillId} className="btn-secondary min-h-[42px]">
+                <Plus className="h-4 w-4" aria-hidden /> Add skill
               </button>
             </div>
-          </form>
-        )}
-      </main>
+          </section>
+
+          <section className="card space-y-5">
+            <div>
+              <h2 className="text-lg font-bold">Fields that interest you</h2>
+              <p className="text-sm text-ink-600">Put the most important first. The order affects your matches.</p>
+            </div>
+            {userDomains.length > 0 && (
+              <ol className="space-y-2">
+                {userDomains.map((d, idx) => (
+                  <li key={d.domain_id} className="flex items-center gap-3 rounded-lg border border-ink-200 py-1.5 pl-4 pr-2">
+                    <span className="font-bold text-pine-700">{idx + 1}</span>
+                    <span className="flex-1 font-medium text-ink-900">{d.domain_name}</span>
+                    <button type="button" onClick={() => handleRemoveDomain(d.domain_id)} aria-label={`Remove ${d.domain_name}`} className="rounded p-2 text-ink-500 hover:bg-ink-100 hover:text-rose-700">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
+              <Field label="Add a field">
+                <select value={selectedDomainId} onChange={e => setSelectedDomainId(e.target.value ? Number(e.target.value) : '')} className="input">
+                  <option value="">Choose a field</option>
+                  {availableDomainsToAdd.map(d => <option key={d.domain_id} value={d.domain_id}>{d.domain_name}</option>)}
+                </select>
+              </Field>
+              <button type="button" onClick={handleAddDomain} disabled={!selectedDomainId} className="btn-secondary min-h-[42px]">
+                <Plus className="h-4 w-4" aria-hidden /> Add field
+              </button>
+            </div>
+          </section>
+
+          <section className="card space-y-5">
+            <h2 className="text-lg font-bold">About you</h2>
+            <dl className="grid gap-4 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
+              {([['Name', profile.display_name], ['Roll number', profile.student_number], ['Department', profile.department_name || '–']] as const).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-ink-600">{label}</dt>
+                  <dd className="font-semibold text-ink-900 [overflow-wrap:anywhere]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Career goal">
+                <select value={careerGoal} onChange={e => setCareerGoal(e.target.value)} className="input">
+                  {goals.map(goal => <option key={goal} value={goal}>{goal}</option>)}
+                </select>
+              </Field>
+              <Field label="Graduation year">
+                <input type="number" value={gradYear} onChange={e => setGradYear(e.target.value)} className="input" />
+              </Field>
+            </div>
+            <Field label="About me">
+              <textarea rows={4} value={bio} onChange={e => setBio(e.target.value)} className="input" placeholder="Your interests, projects and what you want to learn next" />
+            </Field>
+          </section>
+
+          <div className="flex justify-end">
+            <button type="submit" disabled={saving} className="btn-primary px-6">{saving ? 'Saving…' : 'Save Profile Changes'}</button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

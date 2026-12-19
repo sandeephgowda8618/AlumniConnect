@@ -1,153 +1,132 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  GraduationCap, Briefcase, BarChart3, Database,
-  ArrowRight, ShieldCheck, Zap, GitFork, CheckCircle2
-} from 'lucide-react';
+import { ArrowRight, BarChart3, Briefcase, GraduationCap } from 'lucide-react';
+import { Alert } from '@/components/ui';
+import MatchGraph from '@/components/MatchGraph';
 import { api } from '@/lib/api';
-import { User } from '@/types';
+
+const STEPS = [
+  ['Tell us what you are working towards', 'Add your skills, how well you know them, and the field you want to enter.'],
+  ['See who fits, and why', 'Every suggested mentor comes with a score and the five reasons behind it.'],
+  ['Meet one to one', 'Once a mentor accepts, pick one of their open times for advice or a mock interview.'],
+  ['Keep what you learned', 'Your mentor records notes, next steps and skill feedback after each session.'],
+];
+
+const DEMO = [
+  { email: 'aarav.sharma', home: '/student/dashboard', icon: GraduationCap, role: 'Student', text: 'Find mentors, book a session and read feedback as Aarav.' },
+  { email: 'rohit.verma', home: '/mentor/dashboard', icon: Briefcase, role: 'Mentor', text: 'Answer requests, publish times and record sessions as Rohit.' },
+  { email: 'admin', home: '/admin/dashboard', icon: BarChart3, role: 'Administrator', text: 'Follow demand, mentor workload and the audit log.' },
+];
+
+const STORES = [
+  ['MySQL', 'The record of truth', 'Requests, bookings and sessions change inside transactions, so a mentor is never overbooked and a time is never sold twice.'],
+  ['Neo4j', 'The connections', 'Skills, fields and departments form a graph. Walking it finds mentors who share ground with a student.'],
+  ['Redis', 'The fast path', 'Frequent reads are cached and sign-in attempts are limited. If it goes offline, the application keeps working.'],
+];
 
 export default function HomePage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    setUser(api.getStoredUser());
-
-    const handleAuthChange = () => {
-      setUser(api.getStoredUser());
-    };
-
-    window.addEventListener('auth-change', handleAuthChange);
-    window.addEventListener('storage', handleAuthChange);
-
-    return () => {
-      window.removeEventListener('auth-change', handleAuthChange);
-      window.removeEventListener('storage', handleAuthChange);
-    };
-  }, []);
-
-  const handleQuickLogin = async (email: string, role: string) => {
+  const openDemo = async (email: string, home: string) => {
+    setBusy(email);
+    setError(null);
     try {
-      const auth = await api.login(email, 'Password123!');
-      if (role === 'STUDENT') router.push('/student/dashboard');
-      else if (role === 'MENTOR') router.push('/mentor/dashboard');
-      else router.push('/admin/dashboard');
+      await api.login(`${email}@alumniconnect.edu`, 'Password123!');
+      router.push(home);
     } catch (err: any) {
-      alert(`Login failed: ${err.message}`);
+      setError(`Could not open the demo account: ${err.message}`);
+      setBusy(null);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-emerald-50/30 pt-16 pb-20 border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-6 text-center">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-full mb-6">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Production DBMS Mini-Project Architecture</span>
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Connecting Students with <br />
-            <span className="text-emerald-600">Alumni Mentors</span> at Scale
-          </h1>
-
-          <p className="mt-5 text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            A high-performance DBMS platform featuring ACID transactions, graph-based mentor matching,
-            Redis sub-millisecond caching, and automated transactional outbox notifications.
-          </p>
-
-          {/* Quick Demo Access Bar */}
-          <div className="mt-10 p-6 bg-white rounded-2xl shadow-xl border border-slate-200 max-w-3xl mx-auto">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4">
-              Instant Demo Access (Seeded Accounts)
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button
-                onClick={() => handleQuickLogin('aarav.sharma@alumniconnect.edu', 'STUDENT')}
-                className="flex items-center justify-center space-x-2 p-3 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-medium text-sm transition-all border border-blue-200"
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Student: Aarav Sharma</span>
-              </button>
-
-              <button
-                onClick={() => handleQuickLogin('rohit.verma@alumniconnect.edu', 'MENTOR')}
-                className="flex items-center justify-center space-x-2 p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl font-medium text-sm transition-all border border-emerald-200"
-              >
-                <Briefcase className="w-4 h-4" />
-                <span>Mentor: Rohit Verma</span>
-              </button>
-
-              <button
-                onClick={() => handleQuickLogin('admin@alumniconnect.edu', 'ADMIN')}
-                className="flex items-center justify-center space-x-2 p-3 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl font-medium text-sm transition-all border border-purple-200"
-              >
-                <BarChart3 className="w-4 h-4" />
-                <span>Admin Dashboard</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-3">
-              Click any button above to instantly authenticate with seeded test credentials.
+    <main className="flex-1 bg-white">
+      <section className="overflow-hidden bg-pine-900 text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:py-20">
+          <div>
+            <h1 className="text-[40px] font-bold leading-[1.05] tracking-tight text-white sm:text-[54px]">
+              Learn from someone who sat where you sit
+            </h1>
+            <p className="mt-5 max-w-lg text-lg text-pine-100">
+              AlumniConnect matches students with alumni who share their skills and goals, then helps them meet,
+              practise and keep track of progress.
             </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="btn bg-marigold-400 px-5 py-3 text-base text-ink-900 hover:bg-marigold-300">
+                Create account <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <a href="#demo" className="btn border border-pine-300/50 px-5 py-3 text-base text-white hover:bg-pine-800">
+                Try a demo account
+              </a>
+            </div>
+          </div>
+          <MatchGraph />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-8">
+        <h2 className="text-3xl font-bold tracking-tight">From first request to lasting notes</h2>
+        <ol className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(([title, text]) => (
+            <li key={title} className="border-t-2 border-pine-700 pt-4">
+              <h3 className="text-lg font-bold leading-snug">{title}</h3>
+              <p className="mt-2 text-ink-600">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="demo" className="scroll-mt-16 border-y border-ink-200 bg-ink-50">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-8">
+          <h2 className="text-3xl font-bold tracking-tight">Look around with a demo account</h2>
+          <p className="mt-2 text-ink-600">The people and sessions in these accounts are fictional.</p>
+          {error && <div className="mt-5"><Alert tone="bad">{error}</Alert></div>}
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {DEMO.map(({ email, home, icon: Icon, role, text }) => (
+              <button
+                key={email}
+                type="button"
+                disabled={busy !== null}
+                onClick={() => openDemo(email, home)}
+                className="group flex items-start gap-4 rounded-xl border border-ink-200 bg-white p-5 text-left shadow-card transition-colors hover:border-pine-600 disabled:opacity-60"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-pine-100 text-pine-800">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <span>
+                  <span className="flex items-center gap-1.5 text-lg font-bold text-ink-900">
+                    {busy === email ? 'Opening…' : role}
+                    <ArrowRight className="h-4 w-4 text-pine-700 transition-transform group-hover:translate-x-1" aria-hidden />
+                  </span>
+                  <span className="mt-1 block text-ink-600">{text}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Architecture Highlights */}
-      <section className="py-16 max-w-6xl mx-auto px-6">
-        <h2 className="text-2xl font-bold text-slate-900 text-center mb-10">
-          Polyglot Persistence & Architectural Pillars
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="card">
-            <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center mb-4">
-              <Database className="w-5 h-5" />
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-8">
+        <h2 className="text-3xl font-bold tracking-tight">Three databases, one job each</h2>
+        <dl className="mt-8 grid gap-8 md:grid-cols-3">
+          {STORES.map(([name, job, text]) => (
+            <div key={name}>
+              <dt className="text-lg font-bold text-ink-900">{name}</dt>
+              <dd className="font-semibold text-pine-700">{job}</dd>
+              <dd className="mt-2 text-ink-600">{text}</dd>
             </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">MySQL 8.x (Authoritative)</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              25 normalized tables, InnoDB ACID transactions, stored procedures (SP01–SP05),
-              triggers (TR01–TR04), views (V01–V04), and full query catalogue Q01–Q32.
-            </p>
-          </div>
-
-          <div className="card">
-            <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
-              <Zap className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Redis Caching & Limits</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              High-throughput cache-aside pattern (<code className="text-xs bg-slate-100 px-1 py-0.5 rounded">ac:v1:*</code>),
-              token bucket rate limiting, booking idempotency guards, and TTL expiry.
-            </p>
-          </div>
-
-          <div className="card">
-            <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-              <GitFork className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">Neo4j Graph Traversals</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Relationship-driven mentor candidate discovery, multi-hop alumni network queries,
-              and 5-factor weighted scoring pipeline with Bayesian quality smoothing.
-            </p>
-          </div>
-        </div>
+          ))}
+        </dl>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-8 text-center text-xs border-t border-slate-800">
-        <p className="font-medium text-slate-300">AlumniConnect — DBMS Mini Project Specification Compliance</p>
-        <p className="mt-1 text-slate-500">
-          Strictly implemented against all 15 authoritative specification blueprints.
-        </p>
+      <footer className="bg-pine-950 px-4 py-8 text-center text-sm text-pine-200">
+        AlumniConnect, an alumni–student mentorship platform and database systems project
       </footer>
-    </div>
+    </main>
   );
 }
-

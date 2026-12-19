@@ -2,20 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import Sidebar from '@/components/Sidebar';
-import {
-  Compass, Send, Calendar, Star, ArrowRight,
-  Sparkles, CheckCircle, Clock
-} from 'lucide-react';
+import { ArrowRight, Compass, Send } from 'lucide-react';
+import { Avatar, Badge, EmptyState, Loading, PageHeader, Section, Stats, StatusBadge } from '@/components/ui';
+import { formatDate, formatDay, formatTimeRange } from '@/lib/format';
 import { api } from '@/lib/api';
 import {
-  StudentProfile, RecommendedMentor, MentorshipRequest,
-  MentorAllocation, Booking, MentorshipSession
+  StudentProfile, RecommendedMentor, MentorshipRequest, MentorshipSession
 } from '@/types';
 
 export default function StudentDashboard() {
-  const router = useRouter();
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [recommendations, setRecommendations] = useState<RecommendedMentor[]>([]);
   const [requests, setRequests] = useState<MentorshipRequest[]>([]);
@@ -33,8 +28,8 @@ export default function StudentDashboard() {
         ]);
         setProfile(prof);
         setRecommendations(recs.results.slice(0, 3));
-        setRequests(reqs.slice(0, 5));
-        setSessions(sess.slice(0, 5));
+        setRequests(reqs);
+        setSessions(sess);
       } catch (err: any) {
         console.error("Dashboard load failed", err);
       } finally {
@@ -44,168 +39,101 @@ export default function StudentDashboard() {
     loadData();
   }, []);
 
+  const upcoming = sessions
+    .filter(s => s.session_status === 'SCHEDULED' && s.slot_starts_at && new Date(s.slot_starts_at) > new Date())
+    .sort((a, b) => a.slot_starts_at!.localeCompare(b.slot_starts_at!));
+  const next = upcoming[0];
+  const pending = requests.filter(r => r.request_status === 'PENDING').length;
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="STUDENT" />
+    <>
+      <PageHeader
+        title={<>Welcome back, {profile?.display_name || 'Student'}</>}
+        description={profile?.career_goal ? <>Working towards: <strong className="font-semibold text-ink-900">{profile.career_goal}</strong></> : undefined}
+        action={<Link href="/student/mentors" className="btn-primary"><Compass className="h-4 w-4" aria-hidden /> Find mentors</Link>}
+      />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        {/* Welcome Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Welcome back, {profile?.display_name || 'Student'}! 👋
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Targeting career goal: <span className="font-semibold text-slate-700">{profile?.career_goal || 'Software Engineering'}</span>
-            </p>
-          </div>
-          <Link href="/student/mentors" className="btn-primary flex items-center space-x-2 text-sm">
-            <Compass className="w-4 h-4" />
-            <span>Discover Top Mentors</span>
-          </Link>
-        </div>
+      {loading ? <Loading /> : (
+        <div className="space-y-10">
+          {next && (
+            <div className="flex flex-col gap-5 rounded-xl bg-pine-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-5">
+                <div className="w-16 shrink-0 overflow-hidden rounded-lg bg-white text-center text-ink-900">
+                  <p className="bg-marigold-400 py-0.5 text-[13px] font-bold">{new Date(next.slot_starts_at!).toLocaleDateString([], { month: 'short' })}</p>
+                  <p className="py-1 text-2xl font-bold">{new Date(next.slot_starts_at!).getDate()}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-pine-200">Your next session</p>
+                  <p className="text-xl font-bold">{next.mentor_name || 'Your mentor'}</p>
+                  <p className="text-pine-100">
+                    {formatDay(next.slot_starts_at!)}{next.slot_ends_at ? `, ${formatTimeRange(next.slot_starts_at!, next.slot_ends_at)}` : ''}
+                  </p>
+                </div>
+              </div>
+              <Link href="/student/sessions" className="btn bg-white text-pine-900 hover:bg-pine-100">View session</Link>
+            </div>
+          )}
 
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 my-8">
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <Send className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Requests Sent</p>
-              <h3 className="text-2xl font-bold text-slate-900">{requests.length}</h3>
-            </div>
-          </div>
+          <Stats items={[
+            { label: 'Requests sent', value: requests.length, note: pending ? `${pending} waiting for a reply` : 'None waiting' },
+            { label: 'Sessions completed', value: sessions.filter(s => s.session_status === 'COMPLETED').length, note: `${upcoming.length} coming up` },
+            {
+              label: 'Best match', value: recommendations[0] ? `${Math.round(recommendations[0].overall_score)}%` : '–',
+              note: recommendations[0]?.full_name ?? 'Add skills to see matches',
+            },
+          ]} />
 
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Sessions Conducted</p>
-              <h3 className="text-2xl font-bold text-slate-900">
-                {sessions.filter(s => s.session_status === 'COMPLETED').length}
-              </h3>
-            </div>
-          </div>
-
-          <div className="card flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Top Match Score</p>
-              <h3 className="text-2xl font-bold text-purple-700">
-                {recommendations[0]?.overall_score ? `${recommendations[0].overall_score}%` : 'N/A'}
-              </h3>
-            </div>
-          </div>
-        </div>
-
-        {/* Two-Column Section: Top Matches & Recent Requests */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Recommended Mentors Preview */}
-          <div className="card">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                <span>Recommended For You</span>
-              </h2>
-              <Link href="/student/mentors" className="text-xs font-semibold text-emerald-600 hover:underline flex items-center space-x-1">
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {loading ? (
-              <p className="text-sm text-slate-400 py-4">Evaluating graph recommendation algorithm...</p>
-            ) : recommendations.length === 0 ? (
-              <p className="text-sm text-slate-500 py-4">No recommendations found yet. Update your skills profile.</p>
-            ) : (
-              <div className="space-y-4">
-                {recommendations.map(mentor => (
-                  <div key={mentor.mentor_user_id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <h4 className="font-bold text-slate-900 text-sm">{mentor.full_name}</h4>
-                        <span className="badge bg-emerald-100 text-emerald-800 text-[10px]">
-                          {mentor.overall_score}% Match
+          <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
+            <Section title="Suggested mentors" action={<Link href="/student/mentors" className="link text-sm">See all</Link>}>
+              {recommendations.length === 0 ? (
+                <EmptyState icon={Compass} title="No suggestions yet" action={<Link href="/student/profile" className="btn-primary">Add your skills</Link>}>
+                  Suggestions are based on the skills and interests in your profile.
+                </EmptyState>
+              ) : (
+                <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+                  {recommendations.map(mentor => (
+                    <li key={mentor.mentor_user_id}>
+                      <Link href={`/student/mentors?target=${mentor.mentor_user_id}`} className="group flex items-center gap-4 px-5 py-4 hover:bg-ink-50">
+                        <Avatar name={mentor.full_name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold text-ink-900">{mentor.full_name}</span>
+                          <span className="block text-sm text-ink-600">
+                            {mentor.job_title}{mentor.company_name ? `, ${mentor.company_name}` : ''}
+                          </span>
+                          {mentor.matched_skills.length > 0 && (
+                            <span className="block text-sm text-ink-500">Shares {mentor.matched_skills.slice(0, 3).join(', ')}</span>
+                          )}
                         </span>
+                        <Badge tone="good">{Math.round(mentor.overall_score)}% match</Badge>
+                        <ArrowRight className="hidden h-4 w-4 text-ink-400 transition-transform group-hover:translate-x-1 sm:block" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            <Section title="Recent requests" action={<Link href="/student/requests" className="link text-sm">See all</Link>}>
+              {requests.length === 0 ? (
+                <EmptyState icon={Send} title="No requests yet">Choose a mentor and tell them what you want to learn.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+                  {requests.slice(0, 5).map(req => (
+                    <li key={req.request_id} className="flex items-start justify-between gap-3 px-5 py-4">
+                      <div className="min-w-0">
+                        <p className="font-bold text-ink-900">{req.mentor_name || `Mentor ${req.mentor_user_id}`}</p>
+                        <p className="text-sm text-ink-600">{req.domain_name || 'General guidance'}</p>
+                        <p className="text-sm text-ink-500">{formatDate(req.submitted_at)}</p>
                       </div>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        {mentor.job_title} {mentor.company_name ? `at ${mentor.company_name}` : ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-2 line-clamp-1 italic">
-                        &quot;{mentor.explanation_text}&quot;
-                      </p>
-                    </div>
-
-                    <Link
-                      href={`/student/mentors?target=${mentor.mentor_user_id}`}
-                      className="btn-secondary text-xs py-1.5 px-3 shrink-0 ml-4"
-                    >
-                      Request
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Active Mentorship Requests */}
-          <div className="card">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Send className="w-5 h-5 text-blue-500" />
-                <span>My Mentorship Requests</span>
-              </h2>
-              <Link href="/student/requests" className="text-xs font-semibold text-emerald-600 hover:underline flex items-center space-x-1">
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {loading ? (
-              <p className="text-sm text-slate-400 py-4">Loading requests...</p>
-            ) : requests.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-sm text-slate-500">You haven&apos;t submitted any mentorship requests yet.</p>
-                <Link href="/student/mentors" className="mt-3 inline-block text-xs font-semibold text-emerald-600 hover:underline">
-                  Browse mentor directory
-                </Link>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {requests.map(req => (
-                  <div key={req.request_id} className="py-3 flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-semibold text-slate-800">
-                          {req.mentor_name || `Mentor #${req.mentor_user_id}`}
-                        </span>
-                        <span className={`badge ${
-                          req.request_status === 'ACCEPTED' ? 'badge-active' :
-                          req.request_status === 'REJECTED' ? 'badge-rejected' : 'badge-pending'
-                        }`}>
-                          {req.request_status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-                        Domain: {req.domain_name || 'General Guidance'}
-                      </p>
-                    </div>
-
-                    <span className="text-[11px] text-slate-400">
-                      {new Date(req.submitted_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+                      <StatusBadge status={req.request_status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
           </div>
         </div>
-      </main>
-    </div>
+      )}
+    </>
   );
 }
-

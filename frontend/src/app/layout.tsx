@@ -3,24 +3,17 @@ import type { Metadata } from 'next';
 import Navbar from '@/components/Navbar';
 
 export const metadata: Metadata = {
-  title: 'AlumniConnect - Alumni–Student Mentorship Platform',
-  description: 'Enterprise DBMS mini-project featuring MySQL 8.x, Redis, and Neo4j polyglot architecture.',
+  title: 'AlumniConnect | Alumni–student mentorship',
+  description: 'Students find alumni mentors by shared skills and goals, book sessions, and keep a record of what they learned.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      <body className="flex min-h-screen flex-col">
         <Navbar />
-        <main className="flex-1 flex flex-col">
-          {children}
-        </main>
+        <div className="flex flex-1 flex-col">{children}</div>
       </body>
     </html>
   );
 }
-

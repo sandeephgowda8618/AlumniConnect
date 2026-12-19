@@ -1,84 +1,53 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Sidebar from '@/components/Sidebar';
-import { Users, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Users } from 'lucide-react';
+import { Alert, Avatar, Badge, EmptyState, Loading, Meter, PageHeader } from '@/components/ui';
+import { MentorCapacityReportItem } from '@/types';
 import { api } from '@/lib/api';
 
 export default function AdminCapacityPage() {
-  const [capacityData, setCapacityData] = useState<any[]>([]);
+  const [capacityData, setCapacityData] = useState<MentorCapacityReportItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.getCapacityReport()
       .then(setCapacityData)
-      .catch(console.error)
+      .catch(err => setError(err.message || 'This report could not be loaded'))
       .finally(() => setLoading(false));
   }, []);
 
+  const full = capacityData.filter(m => m.is_at_capacity).length;
+
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="ADMINISTRATOR" />
+    <>
+      <PageHeader
+        title="Mentor workload"
+        description={loading || error ? 'How many students each mentor has, against the limit they chose.' : `${full} of ${capacityData.length} mentors are at the limit they chose.`}
+      />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="pb-6 border-b border-slate-200">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-            <Users className="w-6 h-6 text-purple-600" />
-            <span>Mentor Capacity & Saturation (Query Q27)</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Real-time monitoring of alumni mentor workload, active allocations, and quota saturation.
-          </p>
-        </div>
+      {error && <div className="mb-6"><Alert tone="bad">{error}</Alert></div>}
 
-        {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">Evaluating mentor allocation capacity...</div>
-        ) : (
-          <div className="card my-8">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4 font-bold">Mentor Name</th>
-                    <th className="py-3 px-4 font-bold text-center">Active Mentees</th>
-                    <th className="py-3 px-4 font-bold text-center">Max Quota</th>
-                    <th className="py-3 px-4 font-bold text-center">Utilization</th>
-                    <th className="py-3 px-4 font-bold text-right">Capacity State</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {capacityData.map(m => (
-                    <tr key={m.mentor_user_id} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 font-bold text-slate-900">{m.full_name}</td>
-                      <td className="py-3 px-4 text-center font-bold text-blue-600">{m.current_active_mentees}</td>
-                      <td className="py-3 px-4 text-center font-semibold text-slate-600">{m.max_active_mentees}</td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center space-x-2">
-                          <div className="w-24 bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div
-                              className={`h-full ${m.utilization_percent >= 100 ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                              style={{ width: `${Math.min(100, m.utilization_percent)}%` }}
-                            />
-                          </div>
-                          <span className="font-semibold text-slate-700">{m.utilization_percent}%</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <span className={`badge ${
-                          m.is_at_capacity ? 'bg-rose-100 text-rose-800 border-rose-200' : 'badge-active'
-                        }`}>
-                          {m.is_at_capacity ? 'Saturated' : 'Available'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+      {loading ? <Loading rows={5} className="h-16" /> : capacityData.length === 0 ? (
+        !error && <EmptyState icon={Users} title="No mentors yet">Mentors appear here after they register.</EmptyState>
+      ) : (
+        <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white shadow-card">
+          {[...capacityData].sort((a, b) => b.utilization_percent - a.utilization_percent).map(m => (
+            <li key={m.mentor_user_id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-[auto_12rem_1fr_7rem]">
+              <Avatar name={m.full_name} />
+              <div>
+                <p className="font-bold text-ink-900">{m.full_name}</p>
+                <p className="text-sm text-ink-600">{m.current_active_mentees} of {m.max_active_mentees} students</p>
+              </div>
+              <div className="order-last col-span-3 sm:order-none sm:col-span-1">
+                <Meter value={m.utilization_percent} tone={m.is_at_capacity ? 'bad' : 'good'} label={`${m.full_name} workload`} />
+              </div>
+              <span className="justify-self-end"><Badge tone={m.is_at_capacity ? 'bad' : 'good'}>{m.is_at_capacity ? 'Full' : 'Has room'}</Badge></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
-

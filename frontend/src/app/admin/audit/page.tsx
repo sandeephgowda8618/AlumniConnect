@@ -1,85 +1,64 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Sidebar from '@/components/Sidebar';
-import { ShieldAlert, ShieldCheck, Clock, FileText, User } from 'lucide-react';
+import { ScrollText } from 'lucide-react';
+import { Alert, EmptyState, Loading, PageHeader } from '@/components/ui';
+import { formatDateTime, humanize } from '@/lib/format';
+import { AuditLogItem } from '@/types';
 import { api } from '@/lib/api';
 
+/** "Pending → Accepted" when a status changed, otherwise nothing. */
+function describeChange({ old_values: before, new_values: after }: AuditLogItem) {
+  const key = Object.keys(after ?? {}).find(name => name.endsWith('status'));
+  if (!key) return '';
+  const to = humanize(String(after![key]));
+  return before?.[key] ? `${humanize(String(before[key]))} → ${to}` : to;
+}
+
 export default function AdminAuditPage() {
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.getAuditLogs()
       .then(setLogs)
-      .catch(console.error)
+      .catch(err => setError(err.message || 'This report could not be loaded'))
       .finally(() => setLoading(false));
   }, []);
 
   return (
-    <div className="flex-1 flex">
-      <Sidebar role="ADMINISTRATOR" />
+    <>
+      <PageHeader title="Audit log" description="Every important change: who made it, when, and what changed. Entries cannot be edited here." />
 
-      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto max-w-7xl">
-        <div className="pb-6 border-b border-slate-200">
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-            <ShieldAlert className="w-6 h-6 text-purple-600" />
-            <span>Security & System Audit Log (Query Q30)</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Authoritative immutable audit log of critical business events, state transitions, and security operations.
-          </p>
+      {error && <div className="mb-6"><Alert tone="bad">{error}</Alert></div>}
+
+      {loading ? <Loading rows={6} className="h-14" /> : logs.length === 0 ? (
+        !error && <EmptyState icon={ScrollText} title="Nothing recorded yet">Changes to requests, bookings and sessions appear here.</EmptyState>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-ink-200 bg-white px-5 shadow-card">
+          <table className="w-full min-w-[640px]">
+            <thead>
+              <tr className="table-head">
+                {['When', 'Who', 'What happened', 'Change'].map(h => <th key={h} className="table-cell font-semibold">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-200">
+              {logs.map(log => (
+                <tr key={log.audit_id}>
+                  <td className="table-cell whitespace-nowrap text-ink-600">{formatDateTime(log.occurred_at)}</td>
+                  <td className="table-cell font-semibold text-ink-900">{log.actor_name || (log.actor_user_id ? `User ${log.actor_user_id}` : 'System')}</td>
+                  <td className="table-cell">
+                    <span className="block text-ink-900">{humanize(log.action)}</span>
+                    <span className="block text-sm text-ink-500">{humanize(log.entity_type)} {log.entity_id}</span>
+                  </td>
+                  <td className="table-cell text-sm text-ink-600">{describeChange(log)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">Querying audit_log relations...</div>
-        ) : logs.length === 0 ? (
-          <div className="card text-center py-16 my-8">
-            <ShieldCheck className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
-            <p className="text-sm text-slate-500">Audit repository is currently initializing.</p>
-          </div>
-        ) : (
-          <div className="card my-8">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4 font-bold">Timestamp</th>
-                    <th className="py-3 px-4 font-bold">Action</th>
-                    <th className="py-3 px-4 font-bold">Entity</th>
-                    <th className="py-3 px-4 font-bold">Actor User</th>
-                    <th className="py-3 px-4 font-bold">IP / Client</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {logs.map((log, idx) => (
-                    <tr key={log.audit_id || log.log_id || idx} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 text-slate-400 font-mono text-[11px]">
-                        {new Date(log.occurred_at).toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 font-bold text-slate-800">
-                        <span className="badge bg-slate-100 text-slate-800 border border-slate-200">
-                          {log.action}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-slate-600">
-                        {log.entity_type} #{log.entity_id}
-                      </td>
-                      <td className="py-3 px-4 text-slate-700">
-                        {log.actor_name ? `${log.actor_name} (#${log.actor_user_id})` : log.actor_user_id ? `User #${log.actor_user_id}` : 'System / Anonymous'}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-slate-400 text-[11px]">
-                        {log.ip_address || '127.0.0.1'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+      )}
+    </>
   );
 }
-
