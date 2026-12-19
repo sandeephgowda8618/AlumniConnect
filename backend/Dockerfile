@@ -1,3 +1,5 @@
+# pip is removed from the production image: it is unused at runtime, and its bundled
+# SBOM (pip/_vendor/bom.cdx.json) lists a setuptools version that fails the Trivy scan.
 FROM python:3.12-slim AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -6,8 +8,8 @@ WORKDIR /build
 COPY requirements.txt ./requirements.txt
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install --upgrade 'setuptools>=78.1.1' \
-    && /opt/venv/bin/pip install -r requirements.txt
+    && /opt/venv/bin/pip install -r requirements.txt \
+    && /opt/venv/bin/python -m pip uninstall -y setuptools pip
 
 FROM python:3.12-slim AS test
 ENV PATH="/opt/venv/bin:$PATH" \
@@ -35,6 +37,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
+    && /usr/local/bin/python -m pip uninstall -y pip \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /app --no-create-home app

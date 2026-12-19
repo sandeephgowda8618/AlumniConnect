@@ -49,6 +49,4 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
-qa/bruno/**/environments/Local.yml
-qa/bruno/**/environments/local.yml
 
