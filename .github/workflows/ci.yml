@@ -23,6 +23,10 @@ env:
   SECRET_KEY: ci-only-secret-key-never-used-in-production
   ENVIRONMENT: test
 
+defaults:
+  run:
+    shell: bash # with pipefail, so a failure before "| tee" is not hidden
+
 jobs:
   commits:
     name: Conventional commits
@@ -196,7 +200,6 @@ jobs:
           cp ../base/backend/openapi.json reports/openapi-before.json
           docker run --rm -v "$PWD:/w" -w /w tufin/oasdiff:v1.46.0 breaking \
             --fail-on ERR reports/openapi-before.json backend/openapi.json | tee reports/api-changes.txt
-          exit "${PIPESTATUS[0]}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

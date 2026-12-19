@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # with pipefail, so a failure before "| tee" is not hidden
+
 jobs:
   load-and-zap:
     name: k6 load test and ZAP API scan

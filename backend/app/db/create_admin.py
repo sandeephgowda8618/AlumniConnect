@@ -13,7 +13,7 @@ from app.core.security import get_password_hash
 from app.repositories.audit_repository import AuditRepository
 from app.repositories.user_repository import UserRepository
 
-MIN_PASSWORD_LENGTH = 12
+MIN_LENGTH = 12
 
 
 def main(argv: list[str]) -> int:
@@ -22,8 +22,8 @@ def main(argv: list[str]) -> int:
         return 2
     email, name = argv
     password = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Password: ")
-    if not MIN_PASSWORD_LENGTH <= len(password.encode()) <= 72:
-        print(f"ERROR: use {MIN_PASSWORD_LENGTH} to 72 characters", file=sys.stderr)
+    if not MIN_LENGTH <= len(password.encode()) <= 72:
+        print(f"ERROR: the password must have {MIN_LENGTH} to 72 characters", file=sys.stderr)
         return 1
     with SessionLocal() as db:
         users = UserRepository(db)

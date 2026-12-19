@@ -46,7 +46,7 @@ test('registration problems are explained in words', { tag: ['@ID-003', '@ID-005
   await expect(page.getByText(/password: .*at least/i)).toBeVisible();
   await page.getByPlaceholder('••••••••').fill(PASSWORD);
   await page.locator('button[type=submit]').click();
-  await expect(page.getByText(/already/i)).toBeVisible();
+  await expect(page.getByText('An account with this email already exists')).toBeVisible();
   await expect(page).toHaveURL(/\/register/);
 });
 

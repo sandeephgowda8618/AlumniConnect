@@ -13,6 +13,10 @@ concurrency:
   group: docker-build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    shell: bash # with pipefail, so a failure before "| tee" is not hidden
+
 jobs:
   build-scan:
     name: Build and scan ${{ matrix.name }} image

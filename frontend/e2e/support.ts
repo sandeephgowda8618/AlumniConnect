@@ -92,7 +92,8 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
 
 /** Opens a page already signed in, without repeating the login form in every test. */
 export async function openAs(page: Page, account: Account, path: string) {
-  await page.goto('/login');
+  // Any same-origin address without scripts will do. Not /login, which clears the session once loaded.
+  await page.goto('/api/v1/catalogues/domains');
   await page.evaluate(([token, user]) => {
     localStorage.setItem('ac_token', token);
     localStorage.setItem('ac_user', user);

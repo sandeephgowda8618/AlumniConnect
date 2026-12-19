@@ -14,7 +14,9 @@ Run continuously with ``python -m app.workers.outbox_worker``, or once with ``--
 import argparse
 import logging
 import signal
+import tempfile
 import threading
+from pathlib import Path
 from typing import Any, Dict
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,6 +31,9 @@ from app.services.cache_service import CacheService
 from app.services.projection_service import project_user
 
 logger = logging.getLogger("alumniconnect.worker")
+
+# Touched after every successful look at the outbox; the container health check reads its age.
+HEARTBEAT = Path(tempfile.gettempdir()) / "outbox-worker.alive"
 
 PROJECTED_USERS = {
     "MENTORSHIP_REQUEST_ACCEPTED": ("student_user_id", "mentor_user_id"),
@@ -225,6 +230,7 @@ class OutboxWorker:
         while not self._stop.is_set():
             try:
                 delivered = self.process_pending_events()
+                HEARTBEAT.touch()
             except SQLAlchemyError:
                 logger.exception("MySQL unavailable; trying again")
                 delivered = 0

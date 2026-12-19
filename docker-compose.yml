@@ -104,7 +104,12 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
     environment: *backend-environment
-    healthcheck: { disable: true } # it serves no HTTP; /health/ready reports delayed events
+    healthcheck: # the worker touches this file after every successful look at the outbox
+      test: ["CMD-SHELL", "find /tmp/outbox-worker.alive -mmin -2 | grep -q ."]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   frontend:
     image: alumniconnect/alumniconnect-frontend:${IMAGE_TAG:-local}

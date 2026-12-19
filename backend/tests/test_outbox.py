@@ -221,11 +221,15 @@ def test_each_event_reaches_its_recipients(event_type, payload, recipients):
         assert {row[0] for row in db.query(Notification.recipient_user_id)} == recipients
 
 
-def test_worker_keeps_running_through_a_mysql_outage(monkeypatch):
+def test_worker_keeps_running_through_a_mysql_outage(monkeypatch, tmp_path):
+    heartbeat = tmp_path / "alive"
+    monkeypatch.setattr(worker_module, "HEARTBEAT", heartbeat)
     worker = OutboxWorker(poll_interval=0)
     batches = iter([OperationalError("SELECT", {}, Exception(2013, "lost")), 1, 0])
+    beats = []
 
     def process():
+        beats.append(heartbeat.exists())
         batch = next(batches, None)
         if batch is None:
             worker.stop()
@@ -237,6 +241,7 @@ def test_worker_keeps_running_through_a_mysql_outage(monkeypatch):
     monkeypatch.setattr(worker, "process_pending_events", process)
     worker.run_forever()
     assert next(batches, "all used") == "all used"
+    assert beats == [False, False, True, True]  # no heartbeat while MySQL is unavailable
 
 
 def test_command_line_delivers_one_batch(monkeypatch, caplog):

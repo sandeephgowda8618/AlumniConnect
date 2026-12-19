@@ -4,6 +4,10 @@ test('request, accept, publish, book, complete, review and notify', {
   tag: ['@REQ-001', '@REQ-006', '@AVL-001', '@BKG-001', '@SES-002', '@REV-001', '@OUT-006', '@OUT-008'],
 }, async ({ browser, setup }) => {
   const [student, mentor] = [await setup.student(), await setup.mentor()];
+  // Only the ten best matches are listed. A shared skill ranks this mentor above other tests' mentors.
+  const skill = { skill_id: 1, proficiency_level: 'EXPERT' };
+  await setup.call('POST', '/students/skills', student, skill);
+  await setup.call('POST', '/mentors/skills', mentor, skill);
   const studentPage = await (await browser.newContext()).newPage();
   const mentorPage = await (await browser.newContext()).newPage();
 
