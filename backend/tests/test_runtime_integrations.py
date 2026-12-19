@@ -2,7 +2,8 @@
 
 from uuid import uuid4
 
-from app.core.graph_client import graph_client
+import pytest
+
 from app.core.redis_client import redis_client
 
 
@@ -17,8 +18,9 @@ def test_redis_is_live_and_round_trips_values():
         redis_client.delete(key)
 
 
-def test_neo4j_is_live_and_executes_a_query():
-    assert graph_client.is_live, "Neo4j must be live; in-memory graph fallback is not CI coverage"
+@pytest.mark.xdist_group("neo4j")
+def test_neo4j_is_live_and_executes_a_query(live_graph):
+    graph_client = live_graph
     assert graph_client.execute_query("RETURN 1 AS result") == [{"result": 1}]
 
     base_id = uuid4().int % 1_000_000_000

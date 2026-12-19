@@ -22,4 +22,11 @@ no_implicit_optional = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-ra"
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore:datetime.datetime.utcnow:DeprecationWarning"]
+
+[tool.coverage.run]
+branch = false
+
+[tool.coverage.report]
+fail_under = 70
