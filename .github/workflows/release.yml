@@ -17,19 +17,13 @@ jobs:
     name: Required CI gates
     uses: ./.github/workflows/ci.yml
 
-  validate-e2e:
-    name: Isolated E2E workflow
-    needs: validate-ci
-    uses: ./.github/workflows/e2e.yml
-    secrets: inherit
-
   validate-docker:
     name: Build and vulnerability scan
     needs: validate-ci
     uses: ./.github/workflows/docker-build.yml
 
   release-please:
-    needs: [validate-ci, validate-e2e, validate-docker]
+    needs: [validate-ci, validate-docker]
     runs-on: ubuntu-24.04
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}

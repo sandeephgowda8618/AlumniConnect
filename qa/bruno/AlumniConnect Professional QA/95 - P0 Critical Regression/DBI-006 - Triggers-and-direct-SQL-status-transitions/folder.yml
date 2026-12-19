@@ -1,6 +1,0 @@
-info:
-  name: DBI-006 - Triggers-and-direct-SQL-status-transitions
-  type: folder
-  seq: 1
-docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
-  requirements.

@@ -328,17 +328,11 @@ npm run build
 
 The frontend unit tests cover login request construction, saved authentication state, and expired-token cleanup. CI uploads JUnit results and runs these tests before the production build.
 
-### Run Bruno checks
-
-The pull-request smoke suite is intentionally limited to health and read-only catalogues. It uses the pinned Bruno CLI and preserves JSON, JUnit, and HTML reports as workflow artifacts. The ordered E2E-001 mentorship lifecycle runs against fresh MySQL/Redis/Neo4j services on main, nightly, and manual dispatch. The workflow generates and masks an ephemeral password for its isolated CI database and uses the seeded department/company IDs `1` by default; repository variables `QA_DEPARTMENT_ID` and `QA_COMPANY_ID` can override them. The E2E uses a unique run ID and distinct generated student and mentor emails each time.
-
-Do not execute the full 164-request collection indiscriminately: it includes mutation, concurrency, UI/manual, and destructive scenarios that require their own test data and isolation. P0/P1/P2 folder names alone do not establish that every case is CI-ready.
-
 ### Branches, checks, and releases
 
-Work on feature branches and open pull requests to `main`. Configure GitHub branch protection/rulesets so the CI and E2E checks are required; repository rules cannot be enabled by committed workflow files. The CodeQL and Dependabot configurations also need GitHub’s security features enabled for findings and update PRs to appear.
+Work on feature branches and open pull requests to `main`. Configure GitHub branch protection/rulesets so the CI checks are required; repository rules cannot be enabled by committed workflow files. The CodeQL and Dependabot configurations also need GitHub’s security features enabled for findings and update PRs to appear.
 
-After conventional commits are merged to `main`, release-please opens or updates a release PR and changelog. Merge that PR to create the GitHub Release and semantic version tag. Required CI, isolated E2E, and Docker build/vulnerability scan jobs run before release creation; the release workflow then publishes backend and frontend images to GHCR under version and immutable commit-SHA tags, with build provenance and SBOM attestations. No `latest` tag is published.
+After conventional commits are merged to `main`, release-please opens or updates a release PR and changelog. Merge that PR to create the GitHub Release and semantic version tag. Required CI and Docker build/vulnerability scan jobs run before release creation; the release workflow then publishes backend and frontend images to GHCR under version and immutable commit-SHA tags, with build provenance and SBOM attestations. No `latest` tag is published.
 
 Use Conventional Commit prefixes such as `feat:`, `fix:`, and `docs:` so release-please can select the appropriate semantic version increment. Review generated release notes and the version before merging the release PR; breaking changes need explicit review and must not be disguised as a patch.
 

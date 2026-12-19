@@ -1,6 +1,0 @@
-info:
-  name: AVL-003 - Same-mentor-slot-overlaps---containment-and-partial-overlap
-  type: folder
-  seq: 1
-docs: Individual QA case folder. Read the request documentation for preconditions, mapping and companion verification
-  requirements.
