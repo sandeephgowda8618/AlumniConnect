@@ -109,7 +109,7 @@ All P0 and P1 issues have been identified, remediated, and verified in this rele
 | :--- | :--- | :--- | :--- |
 | **Concurrency Safety** | Zero double-bookings under simultaneous requests | Exactly 1 booking confirmed, second rejected with HTTP 400 | **PASS** |
 | **Security & RBAC** | Cross-tenant access blocked with HTTP 403 | Student cannot view other students' sessions or mentor inboxes | **PASS** |
-| **Database Persistence** | All profile, skill, and domain mutations committed to DB | Verified via raw SQL in SQLite and MySQL 8.x schema | **PASS** |
+| **Database Persistence** | All profile, skill, and domain mutations committed to DB | Verified via raw SQL in MySQL 8.x schema | **PASS** |
 | **Frontend Compilation** | 20/20 Next.js routes built with 0 TypeScript errors | `next build` compiled cleanly (20/20 static pages) | **PASS** |
 | **Pytest Full Suite** | 100% test pass rate | 9/9 passed in 1.45s | **PASS** |
 
